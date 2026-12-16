@@ -1,0 +1,204 @@
+diff --git a/src/NDS.cpp b/src/NDS.cpp
+index 90b53b9..6400e80 100644
+--- a/src/NDS.cpp
++++ b/src/NDS.cpp
+@@ -872,6 +872,17 @@ bool LoadROM(const char* path, const char* sram, bool direct)
+     }
+ }
+ 
++bool ReloadROM(const char* sram, bool direct)
++{
++    // the cartridge kept through a reset (NDSCart::KeepROM), started again
++    if (NDSCart::ReloadROM(sram, direct))
++    {
++        Running = true;
++        return true;
++    }
++    return false;
++}
++
+ bool LoadGBAROM(const char* path, const char* sram)
+ {
+     if (GBACart::LoadROM(path, sram))
+diff --git a/src/NDS.h b/src/NDS.h
+index 33063c1..48b0f68 100644
+--- a/src/NDS.h
++++ b/src/NDS.h
+@@ -228,6 +228,7 @@ void SetConsoleType(int type);
+ 
+ bool LoadROM(const char* path, const char* sram, bool direct);
+ bool LoadROM(const u8* romdata, u32 filelength, const char *sram, bool direct);
++bool ReloadROM(const char* sram, bool direct);
+ bool LoadGBAROM(const char* path, const char* sram);
+ bool LoadGBAROM(const u8* romdata, u32 filelength, const char *filename, const char *sram);
+ void LoadBIOS();
+diff --git a/src/NDSCart.cpp b/src/NDSCart.cpp
+index d0affcb..f16963d 100644
+--- a/src/NDSCart.cpp
++++ b/src/NDSCart.cpp
+@@ -1399,6 +1399,13 @@ void CartHomebrew::ReadROM_B7(u32 addr, u32 len, u8* data, u32 offset)
+ 
+ 
+ 
++// (a reset keeps the cartridge it read, so a frontend can start the same game again without a second copy of it: see
++// ReloadROM. Reading it only re-encrypts its secure area once, which a second pass leaves as it is.)
++bool KeepROM = false;
++static u8* KeptROM = nullptr;
++static u32 KeptROMSize = 0;
++static u32 KeptROMLen = 0;
++
+ bool Init()
+ {
+     CartROM = nullptr;
+@@ -1409,6 +1416,8 @@ bool Init()
+ 
+ void DeInit()
+ {
++    if (KeptROM && KeptROM != CartROM) delete[] KeptROM;
++    KeptROM = nullptr;
+     if (CartROM) delete[] CartROM;
+     if (Cart) delete Cart;
+ }
+@@ -1416,7 +1425,8 @@ void DeInit()
+ void Reset()
+ {
+     CartInserted = false;
+-    if (CartROM) delete[] CartROM;
++    if (KeepROM && CartROM) { if (KeptROM && KeptROM != CartROM) delete[] KeptROM; KeptROM = CartROM; KeptROMSize = CartROMSize; }
++    else if (CartROM) delete[] CartROM;
+     CartROM = nullptr;
+     CartROMSize = 0;
+     CartID = 0;
+@@ -1684,10 +1694,12 @@ bool LoadROM(const char* path, const char* sram, bool direct)
+     while (CartROMSize < len)
+         CartROMSize <<= 1;
+ 
++    if (KeptROM) { delete[] KeptROM; KeptROM = nullptr; }   // (another game: the kept one goes)
+     CartROM = new u8[CartROMSize];
+     memset(CartROM, 0, CartROMSize);
+     fseek(f, 0, SEEK_SET);
+     fread(CartROM, 1, len, f);
++    KeptROMLen = len;
+ 
+     fclose(f);
+ 
+@@ -1703,13 +1715,25 @@ bool LoadROM(const u8* romdata, u32 filelength, const char *sram, bool direct)
+     while (CartROMSize < len)
+         CartROMSize <<= 1;
+ 
++    if (KeptROM) { delete[] KeptROM; KeptROM = nullptr; }
+     CartROM = new u8[CartROMSize];
+     memset(CartROM, 0, CartROMSize);
+     memcpy(CartROM, romdata, filelength);
++    KeptROMLen = filelength;
+ 
+     return LoadROMCommon(filelength, sram, direct);
+ }
+ 
++bool ReloadROM(const char* sram, bool direct)
++{
++    // the cartridge a reset kept (KeepROM), started again as LoadROM starts one
++    if (!KeptROM) return false;
++    CartROM = KeptROM;
++    CartROMSize = KeptROMSize;
++    KeptROM = nullptr;
++    return LoadROMCommon(KeptROMLen, sram, direct);
++}
++
+ void RelocateSave(const char* path, bool write)
+ {
+     if (Cart) Cart->RelocateSave(path, write);
+diff --git a/src/NDSCart.h b/src/NDSCart.h
+index 2c5d9aa..763773f 100644
+--- a/src/NDSCart.h
++++ b/src/NDSCart.h
+@@ -206,6 +206,8 @@ void DoSavestate(Savestate* file);
+ void DecryptSecureArea(u8* out);
+ bool LoadROM(const char* path, const char* sram, bool direct);
+ bool LoadROM(const u8* romdata, u32 filelength, const char *sram, bool direct);
++extern bool KeepROM;
++bool ReloadROM(const char* sram, bool direct);
+ 
+ void FlushSRAMFile();
+ 
+diff --git a/src/libretro/libretro.cpp b/src/libretro/libretro.cpp
+index 2207849..d9eed7f 100644
+--- a/src/libretro/libretro.cpp
++++ b/src/libretro/libretro.cpp
+@@ -12,6 +12,7 @@
+ #include "Config.h"
+ #include "Platform.h"
+ #include "NDS.h"
++#include "NDSCart.h"
+ #include "NDSCart_SRAMManager.h"
+ #include "GPU.h"
+ #include "SPU.h"
+@@ -39,6 +40,7 @@ retro_video_refresh_t video_cb;
+ std::string save_path;
+ 
+ retro_game_info* cached_info;
++static std::string rom_path;   // (the game's file: a reset with no kept cartridge reads it again)
+ 
+ GPU::RenderSettings video_settings;
+ 
+@@ -116,7 +118,7 @@ void retro_get_system_info(struct retro_system_info *info)
+ #define GIT_VERSION ""
+ #endif
+    info->library_version  = MELONDS_VERSION GIT_VERSION;
+-   info->need_fullpath    = false;
++   info->need_fullpath    = true;   // (melonDS reads the cartridge itself: no second copy of a game of up to 512 MB)
+    info->valid_extensions = "nds|ids|dsi";
+ }
+ 
+@@ -229,11 +231,13 @@ void retro_set_environment(retro_environment_t cb)
+    update_display_cb.callback = update_option_visibility;
+    environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK, &update_display_cb);
+ 
++   // (need_fullpath, persistent_data: melonDS reads a game itself and keeps it through a reset, so RetroArch keeps no
++   // copy of it: see NDSCart::KeepROM. A DS game is up to 512 MB.)
+    static const struct retro_system_content_info_override content_overrides[] = {
+       {
+          "nds|dsi|gba",
+-         false,
+-         true
++         true,
++         false
+       },
+       { NULL, false, false}
+    };
+@@ -318,8 +322,10 @@ void retro_set_controller_port_device(unsigned port, unsigned device)
+ 
+ void retro_reset(void)
+ {
++   // the cartridge melonDS kept through the reset is started again; read from the file only if it has none
+    NDS::Reset();
+-   NDS::LoadROM((u8*)cached_info->data, cached_info->size, save_path.c_str(), Config::DirectBoot);
++   if (!NDS::ReloadROM(save_path.c_str(), Config::DirectBoot))
++      NDS::LoadROM(rom_path.c_str(), save_path.c_str(), Config::DirectBoot);
+ }
+ 
+ static void check_variables(bool init)
+@@ -899,7 +905,13 @@ static bool _handle_load_game(unsigned type, const struct retro_game_info *info)
+    SPU::SetInterpolation(Config::AudioInterp);
+    NDS::SetConsoleType(Config::ConsoleType);
+    Frontend::LoadBIOS();
+-   NDS::LoadROM((u8*)info->data, info->size, save_path.c_str(), Config::DirectBoot);
++   rom_path = info->path;
++   NDSCart::KeepROM = true;
++   if (!NDS::LoadROM(info->path, save_path.c_str(), Config::DirectBoot))
++   {
++      log_cb(RETRO_LOG_ERROR, "Couldn't read the game: %s\n", info->path);
++      return false;
++   }
+    
+    if (type == SLOT_1_2_BOOT)
+    {
+@@ -914,7 +926,7 @@ static bool _handle_load_game(unsigned type, const struct retro_game_info *info)
+ 
+       gba_save_path = std::string(retro_saves_directory) + std::string(1, PLATFORM_DIR_SEPERATOR) + std::string(gba_game_name) + ".srm";
+ 
+-      NDS::LoadGBAROM((u8*)info[1].data, info[1].size, gba_game_name, gba_save_path.c_str());
++      NDS::LoadGBAROM(info[1].path, gba_save_path.c_str());
+    }
+ 
+    return true;

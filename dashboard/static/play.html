@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0c14">
+<title>Retro Cloud · Play</title>
+<style>
+  /* the player: the game fills the screen, a thin bar on top says where its saves are */
+  :root { --bg: #0e0c14; --panel: #17141f; --line: #2d2740; --ink: #efeaf8; --muted: #968db0; --accent: #9b7be0;
+          --ok: #5fd39a; --warn: #f0b35a; --bad: #ff8a80; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; padding-top: calc(8px + env(safe-area-inset-top, 0px));
+         background: var(--panel); border-bottom: 1px solid var(--line); min-height: 48px; position: relative; }
+  .back, .keep { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-weight: 600;
+          padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; cursor: pointer; font: inherit; }
+  .back:hover, .keep:hover { border-color: var(--accent); }
+  .keep { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .ctl { display: inline-flex; align-items: center; gap: 6px; }
+  .ib { width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
+  .ib:hover { border-color: var(--accent); }
+  .ib svg { width: 18px; height: 18px; }
+  .vol { width: 92px; accent-color: var(--accent); }
+  .ib.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ffr { height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; padding: 0 6px; cursor: pointer; }
+  .ffr:hover { border-color: var(--accent); }
+  .ctl[hidden] { display: none; }
+  #cover { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; overflow: hidden; pointer-events: none; transition: opacity .5s; }
+  #cover .bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.45) saturate(1.2); }
+  #cover .box { position: relative; display: grid; justify-items: center; gap: 16px; }
+  #cover img.art { max-height: min(52vh, 420px); max-width: 70vw; border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #cover .line { color: var(--ink); font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  #cover.out { opacity: 0; }
+  #stage:fullscreen { background: #000; }
+  .keep[aria-pressed="false"] { color: var(--warn); border-color: rgba(240,179,90,.4); }
+  .title { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+          background: rgba(255,255,255,.06); color: var(--muted); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.ok { color: var(--ok); background: rgba(95,211,154,.12); }
+  .pill.warn { color: var(--warn); background: rgba(240,179,90,.13); }
+  .pill.bad { color: var(--bad); background: rgba(255,138,128,.12); }
+  .note { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); transform: translateX(-50%); z-index: 50; padding: 8px 14px; border-radius: 12px;
+          background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.45); font-size: 13px; white-space: nowrap; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  #game { position: absolute; inset: 0; }
+  .msg { max-width: 520px; margin: 12vh auto 0; padding: 22px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 12px; }
+  .msg h1 { font-size: 20px; margin: 0; }
+  .msg p { margin: 0; color: var(--muted); }
+  .msg a, .msg button { color: var(--accent); font-weight: 600; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; justify-self: start; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 560px) { .pill span, .keep span { display: none; } }
+  @media (max-width: 820px) { .vol, .ffr { display: none; } }
+
+  /* ---- the offline banner (computers and phones): saves can't reach Retro Cloud right now ---- */
+  #net { position: absolute; z-index: 7; top: 10px; left: 50%; transform: translateX(-50%); width: min(92%, 520px); display: none; gap: 10px; align-items: flex-start;
+         padding: 10px 14px; border-radius: 14px; font-weight: 600; font-size: 14px; line-height: 1.35; box-shadow: 0 10px 30px rgba(0,0,0,.5); pointer-events: none; }
+  #net.show { display: flex; }
+  #net i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-top: 5px; }
+  #net small { display: block; font-weight: 500; opacity: .85; font-size: 12.5px; margin-top: 2px; }
+  #net.off { background: #2a1d07; border: 1px solid #8a5b14; color: var(--warn); }
+  #net.back { background: #0b2419; border: 1px solid #23704b; color: var(--ok); }
+
+  /* ---- phones (Game Boy, Game Boy Color, GBA): the console's face under the game when upright, see-through buttons
+     over it when sideways. The computer player above is unchanged. ---- */
+  :root { --skin1: #8a3cf0; --skin2: #5a1fc0; --btn: #1d1a24; --o: .42; }
+  #touch, #sheet, #tip, #scrim { display: none; }
+  html.touch, html.touch body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html.touch body { background: #000; height: 100dvh; }
+  html.touch .bar { display: none; }
+  html.touch .ejs_virtualGamepad_parent, html.touch .ejs_menu_bar, html.touch .ejs_virtualGamepad_open { display: none !important; }
+  html.touch #note { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  html.touch #touch { display: block; position: relative; flex: 1; touch-action: none; }
+  html.touch #stage { touch-action: none; }
+  .tc { position: absolute; touch-action: none; display: grid; place-items: center; }
+  .tc.dpad { aspect-ratio: 1; }
+  .tc.dpad::before, .tc.dpad::after { content: ""; position: absolute; background: var(--btn); border-radius: 18%; }
+  .tc.dpad::before { left: 33.3%; top: 0; width: 33.4%; height: 100%; }
+  .tc.dpad::after { top: 33.3%; left: 0; height: 33.4%; width: 100%; }
+  .tc.dpad b { position: absolute; z-index: 1; width: 0; height: 0; border: 7px solid transparent; }
+  .tc.dpad b.u { top: 9%; border-bottom: 10px solid #3a3544; border-top: 0; }
+  .tc.dpad b.d { bottom: 9%; border-top: 10px solid #3a3544; border-bottom: 0; }
+  .tc.dpad b.l { left: 9%; border-right: 10px solid #3a3544; border-left: 0; }
+  .tc.dpad b.r { right: 9%; border-left: 10px solid #3a3544; border-right: 0; }
+  .tc.dpad.up-on b.u, .tc.dpad.down-on b.d, .tc.dpad.left-on b.l, .tc.dpad.right-on b.r { filter: brightness(2.2); }
+  .tc.round { aspect-ratio: 1; border-radius: 50%; background: var(--btn); font: 800 clamp(22px, 7vw, 34px)/1 system-ui, sans-serif; color: #3a3544; }
+  .tc.pillb { width: 64px; height: 22px; border-radius: 99px; background: var(--btn); }
+  .tc.pillb span, .tc.menub span { position: absolute; top: calc(100% + 6px); font: 700 11px/1 ui-monospace, Consolas, monospace; letter-spacing: .08em; color: rgba(20,10,40,.85); white-space: nowrap; }
+  .tc.menub { width: 64px; height: 22px; border-radius: 99px; background: var(--btn); }
+  .tc.shoulder { width: 26vw; max-width: 140px; height: 30px; background: var(--btn); font: 700 14px/1 system-ui, sans-serif; color: #4b4656; display: none; }
+  html.gba .tc.shoulder, html.n64 .tc.shoulder, html.nds .tc.shoulder { display: grid; }
+  #t-x, #t-y { display: none; }
+  html.nds #t-x, html.nds #t-y { display: grid; }
+  /* a thumbstick: the knob follows the thumb inside its ring and springs back when let go */
+  .tc.stickb, #t-z { display: none; }
+  html.n64 .tc.stickb, html.n64 #t-z { display: grid; }
+  html.n64 #t-select { display: none; }
+  .tc.stickb { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #121017 0 52%, #24202d 54% 100%); box-shadow: inset 0 3px 9px rgba(0,0,0,.6), 0 4px 0 rgba(0,0,0,.35); }
+  .knob { position: absolute; pointer-events: none; transition: transform .16s cubic-bezier(.3, 1.5, .5, 1); will-change: transform; }
+  .held > .knob { transition: none; }
+  .tc.stickb .knob { left: 21%; top: 21%; width: 58%; height: 58%; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #5d5769, #2c2835 58%, #1d1a24); box-shadow: 0 5px 9px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.14); }
+  .tc.stickb.cstick .knob { background: radial-gradient(circle at 38% 32%, #fff0a0, #f2c200 58%, #a87c00); }
+  .tc.stickb .knob::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: repeating-radial-gradient(circle, rgba(0,0,0,.18) 0 2px, transparent 2px 5px); }
+  #t-l { border-radius: 16px 8px 8px 8px; } #t-r { border-radius: 8px 16px 8px 8px; }
+  .tc.down { filter: brightness(1.7); transform: translateY(2px); }
+  .brand { display: none; }
+
+  @media (orientation: portrait) {
+    html.touch #stage { flex: none; height: min(calc(100vw * var(--ar, .9)), 58dvh); margin-top: calc(env(safe-area-inset-top, 0px) + 6px); background: #000; }
+    html.touch #touch { margin-top: 26px; border-radius: 28px 28px 0 0; background: linear-gradient(180deg, var(--skin1), var(--skin2) 72%); box-shadow: inset 0 3px 0 rgba(255,255,255,.12); }
+    html.touch .brand { display: block; position: absolute; top: -19px; left: 0; right: 0; text-align: center; font: 700 11px/1 ui-monospace, Consolas, monospace; letter-spacing: .5em; color: rgba(255,255,255,.7); }
+    .tc { box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+    .tc.dpad { box-shadow: none; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+    #t-dpad { left: 6vw; top: 26%; width: min(38vw, 210px); }
+    #t-a { right: 6vw; top: 22%; width: min(21vw, 112px); }
+    #t-b { right: calc(9vw + min(21vw, 112px)); top: calc(22% + min(14vw, 76px)); width: min(21vw, 112px); }
+    #t-select { left: calc(50% - 74px); bottom: calc(env(safe-area-inset-bottom, 0px) + 9%); }
+    #t-start { left: calc(50% + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 9%); }
+    #t-menu { left: 6vw; bottom: calc(env(safe-area-inset-bottom, 0px) + 9%); }
+    #t-l { left: 4vw; top: 12px; } #t-r { right: 4vw; top: 12px; }
+    html.gba #t-dpad { top: 30%; } html.gba #t-a { top: 26%; }
+    html.gba #t-b { top: calc(26% + min(14vw, 76px)); }
+    html.n64 #t-stick { left: 7vw; top: 58px; width: min(31vw, 150px); }
+    html.n64 #t-dpad { left: 5vw; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 11% + 34px); width: min(33vw, 170px); }
+    html.n64 #t-z { right: 7vw; top: 58px; width: min(15vw, 72px); font-size: clamp(18px, 5.5vw, 26px); }
+    html.n64 #t-b { right: calc(10vw + min(17vw, 84px)); top: calc(58px + min(12vw, 56px)); width: min(17vw, 84px); }
+    html.n64 #t-a { right: 5vw; top: calc(58px + min(23vw, 108px)); width: min(17vw, 84px); }
+    html.n64 #t-cstick { right: 7vw; bottom: calc(env(safe-area-inset-bottom, 0px) + 11% + 30px); width: min(28vw, 136px); }
+    html.n64 #t-start { left: calc(50% - 32px); bottom: calc(env(safe-area-inset-bottom, 0px) + 9%); }
+    html.nds { --d: min(15vw, 64px); }
+    html.nds #t-dpad { left: 5vw; top: calc(47% - min(17vw, 88px)); width: min(34vw, 176px); }
+    html.nds #t-a { right: 5vw; top: calc(47% - var(--d) / 2); width: var(--d); }
+    html.nds #t-y { right: calc(5vw + 2 * var(--d)); top: calc(47% - var(--d) / 2); width: var(--d); }
+    html.nds #t-x { right: calc(5vw + var(--d)); top: calc(47% - 1.5 * var(--d)); width: var(--d); }
+    html.nds #t-b { right: calc(5vw + var(--d)); top: calc(47% + var(--d) / 2); width: var(--d); }
+    html.nds #touch::after { display: none; }
+  }
+  @media (orientation: landscape) {
+    html.touch #stage { position: fixed; inset: 0; }
+    html.touch #touch { position: fixed; inset: 0; z-index: 6; background: none; pointer-events: none; }
+    html.touch #touch .tc { pointer-events: auto; opacity: var(--o); transition: opacity .08s; }
+    html.touch #touch .tc.down { opacity: min(1, calc(var(--o) + .35)); filter: none; transform: scale(.96); }
+    html.touch .tc.dpad::before, html.touch .tc.dpad::after { background: rgba(18,14,30,.38); border: 2px solid rgba(255,255,255,.75); }
+    html.touch .tc.dpad b { filter: none; }
+    html.touch .tc.dpad b.u { border-bottom-color: rgba(255,255,255,.85); } html.touch .tc.dpad b.d { border-top-color: rgba(255,255,255,.85); }
+    html.touch .tc.dpad b.l { border-right-color: rgba(255,255,255,.85); } html.touch .tc.dpad b.r { border-left-color: rgba(255,255,255,.85); }
+    html.touch .tc.round, html.touch .tc.pillb, html.touch .tc.menub, html.touch .tc.shoulder { background: rgba(18,14,30,.38); border: 2px solid rgba(255,255,255,.75); color: rgba(255,255,255,.95); }
+    html.touch .tc.pillb span, html.touch .tc.menub span { color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+    #t-dpad { left: calc(env(safe-area-inset-left, 0px) + 2.5vw); bottom: 8vh; width: 36vh; }
+    #t-a { right: calc(env(safe-area-inset-right, 0px) + 3vw); bottom: 30vh; width: 18vh; }
+    #t-b { right: calc(env(safe-area-inset-right, 0px) + 3vw + 21vh); bottom: 11vh; width: 18vh; }
+    #t-select { left: calc(50% - 72px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); }
+    #t-start { left: calc(50% + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); }
+    #t-menu { left: calc(50% - 32px); top: calc(env(safe-area-inset-top, 0px) + 10px); width: 64px; height: 22px; }
+    #t-menu span { top: auto; bottom: calc(100% + 4px); display: none; }
+    #t-l { left: calc(env(safe-area-inset-left, 0px) + 3vw); top: 4vh; } #t-r { right: calc(env(safe-area-inset-right, 0px) + 3vw); top: 4vh; }
+    html.touch .tc.stickb { background: rgba(18,14,30,.38); border: 2px solid rgba(255,255,255,.75); box-shadow: none; }
+    html.touch .tc.stickb .knob { background: rgba(255,255,255,.42); border: 2px solid rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+    html.touch .tc.stickb.cstick .knob { background: rgba(255,208,0,.55); border-color: rgba(255,236,150,.95); }
+    html.touch #touch .tc.stickb.held { opacity: min(1, calc(var(--o) + .35)); }
+    html.n64 #t-stick { left: calc(env(safe-area-inset-left, 0px) + 3.5vw); top: 25vh; width: 25vh; }
+    html.n64 #t-dpad { left: calc(env(safe-area-inset-left, 0px) + 2vw); bottom: 4vh; width: 30vh; }
+    html.n64 #t-z { right: calc(env(safe-area-inset-right, 0px) + 5vw); top: 20vh; bottom: auto; width: 14vh; font-size: 20px; }
+    html.n64 #t-b { right: calc(env(safe-area-inset-right, 0px) + 3vw + 19vh); top: 35vh; bottom: auto; width: 16vh; }
+    html.n64 #t-a { right: calc(env(safe-area-inset-right, 0px) + 3vw); top: 42vh; bottom: auto; width: 16vh; }
+    html.n64 #t-cstick { right: calc(env(safe-area-inset-right, 0px) + 3.5vw); bottom: 4vh; width: 24vh; }
+    html.n64 #t-start { left: calc(50% - 32px); }
+    html.nds { --d: 15vh; }
+    html.nds #t-a { right: calc(env(safe-area-inset-right, 0px) + 3vw); top: calc(64vh - var(--d) / 2); bottom: auto; width: var(--d); }
+    html.nds #t-y { right: calc(env(safe-area-inset-right, 0px) + 3vw + 2 * var(--d)); top: calc(64vh - var(--d) / 2); bottom: auto; width: var(--d); }
+    html.nds #t-x { right: calc(env(safe-area-inset-right, 0px) + 3vw + var(--d)); top: calc(64vh - 1.5 * var(--d)); bottom: auto; width: var(--d); }
+    html.nds #t-b { right: calc(env(safe-area-inset-right, 0px) + 3vw + var(--d)); top: calc(64vh + var(--d) / 2); bottom: auto; width: var(--d); }
+    html.nds #t-select { left: calc(env(safe-area-inset-left, 0px) + 3vw); top: 22vh; bottom: auto; }
+    html.nds #t-start { left: calc(env(safe-area-inset-left, 0px) + 3vw); top: calc(22vh + 40px); bottom: auto; }
+    html.nds #t-menu { left: auto; right: calc(env(safe-area-inset-right, 0px) + 3vw); top: 22vh; }
+    html.nds #t-ff { left: auto; right: calc(env(safe-area-inset-right, 0px) + 3vw); top: calc(22vh + 40px); }
+    html.touch #net { top: calc(env(safe-area-inset-top, 0px) + 40px); }
+  }
+  /* a controller in use: the touch buttons step aside (touching the screen brings them back) */
+  html.touch.padmode #touch { display: none; }
+  html.touch.padmode #stage { flex: 1; height: auto; }
+
+  /* the Menu: a sheet from the bottom (the game pauses while it's open) */
+  html.sheet #scrim { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); }
+  html.sheet #sheet { display: grid; position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; max-height: 86dvh; overflow-y: auto; gap: 8px; padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+                      background: #17141f; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; font-size: 15px; }
+  @media (orientation: landscape) { html.sheet #sheet { left: 50%; right: auto; width: min(460px, 92vw); transform: translateX(-50%); } }
+  #sheet .grab { width: 44px; height: 5px; border-radius: 9px; background: #4a4458; justify-self: center; margin-bottom: 4px; }
+  #sheet .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; background: #1e1a29; border: 0; color: var(--ink); font: inherit; text-align: left; width: 100%; cursor: pointer; }
+  #sheet .row em { font-style: normal; color: var(--muted); font-size: 14px; text-align: right; }
+  #sheet .row.ok em { color: var(--ok); } #sheet .row.warn em { color: var(--warn); }
+  #sheet .row input[type=range] { width: 46%; accent-color: var(--accent); }
+  #sheet .row.end { background: #2a1416; color: var(--bad); justify-content: center; font-weight: 600; }
+  #sheet .row.go { background: var(--accent); color: #fff; justify-content: center; font-weight: 600; }
+  /* ---- moving the buttons (Menu > Move buttons): each one dragged where the thumbs are ---- */
+  html.editing #touch .tc, html.editing #touch .sz.ffchip { outline: 2px dashed rgba(199,179,255,.95); outline-offset: 3px; opacity: 1 !important; }
+  html.editing #touch .tc.moving, html.editing #touch .sz.ffchip.moving { outline-style: solid; filter: brightness(1.3); }
+  #editbar { display: none; }
+  html.editing #editbar { display: flex; position: fixed; z-index: 25; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); gap: 8px; align-items: center;
+    padding: 8px 10px; border-radius: 14px; background: #17141f; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 13.5px; color: var(--ink); white-space: nowrap; }
+  #editbar button { border: 1px solid var(--line); background: #1e1a29; color: var(--ink); border-radius: 10px; padding: 7px 12px; font: 600 13.5px system-ui, sans-serif; }
+  #editbar button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  #sheet .howfull { padding: 12px 14px; border-radius: 12px; background: #15121c; border: 1px solid var(--line); color: #cfc7e3; font-size: 14px; line-height: 1.45; }
+  #sheet .howfull[hidden] { display: none; }
+  /* ---- phones: a save reaching Retro Cloud is said in a moment's note (the bar with its status is hidden there, and
+     a skin has no light) ---- */
+  .note.ok { background: #0b2419; border-color: #23704b; color: var(--ok); font-weight: 600; }
+  .note.warn { background: #2a1d07; border-color: #8a5b14; color: var(--warn); font-weight: 600; }
+  /* ---- fast forward on the screen: tap to switch it on or off, hold to go fast only while held ---- */
+  .tc.ffb { width: 64px; height: 22px; border-radius: 99px; background: linear-gradient(180deg, #2a2633, #1a1721); box-shadow: 0 3px 0 #120f18; color: #6d6680; transition: transform .05s, box-shadow .05s, background .15s, color .15s; }
+  .tc.ffb svg { width: 16px; height: 16px; }
+  .tc.ffb span { position: absolute; top: calc(100% + 6px); font: 700 11px/1 ui-monospace, Consolas, monospace; letter-spacing: .08em; color: rgba(20,10,40,.85); white-space: nowrap; }
+  .tc.ffb.on { background: linear-gradient(180deg, #b393ff, #8a63e8); color: #fff; box-shadow: 0 3px 0 #4b2f99, 0 0 14px rgba(155,123,224,.7); }
+  .tc.ffb.down { transform: translateY(3px); box-shadow: 0 0 0 #120f18; }
+  @media (orientation: portrait) { #t-ff { left: calc(50% - 32px); top: 16px; } }
+  @media (orientation: landscape) {
+    #t-ff { left: calc(50% + 64px); top: calc(env(safe-area-inset-top, 0px) + 10px); }
+    #t-ff span { display: none; }
+    html.touch #touch .tc.ffb { background: rgba(18,14,30,.38); border: 2px solid rgba(255,255,255,.75); color: rgba(255,255,255,.95); box-shadow: none; }
+    html.touch #touch .tc.ffb.on { background: rgba(155,123,224,.75); box-shadow: 0 0 16px rgba(155,123,224,.8); }
+  }
+  /* a skin without a fast forward button of its own gets a small one, out of the way of the skin's own */
+  .sz.ffchip { width: 44px; height: 28px; border-radius: 99px; display: grid; place-items: center; background: rgba(18,14,30,.45); border: 2px solid rgba(255,255,255,.7); color: #fff; z-index: 2; }
+  .sz.ffchip svg { width: 16px; height: 16px; }
+  .sz.ffchip.on { background: rgba(155,123,224,.85); box-shadow: 0 0 14px rgba(155,123,224,.8); }
+  .sz.ffchip.down { transform: scale(.94); }
+  @media (orientation: portrait) { .sz.ffchip { right: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); } }
+  @media (orientation: landscape) { .sz.ffchip { left: calc(50% + 90px); top: calc(env(safe-area-inset-top, 0px) + 10px); } }
+  @media (orientation: landscape) { html.nds .sz.ffchip { left: auto; right: calc(env(safe-area-inset-right, 0px) + 40px); top: 34vh; } }   /* (a DS's top screen is there) */
+
+  /* ---- phones: a loading screen until the game is running (the cover, the name, a bar through each step), and only
+     then the controls ---- */
+  #load { display: none; }
+  html.booting #load { display: grid; position: fixed; inset: 0; z-index: 30; place-items: center; overflow: hidden; background: #0e0c14; transition: opacity .45s; }
+  html.booting #load.out { opacity: 0; pointer-events: none; }
+  html.booting #touch, html.booting #net { visibility: hidden; }
+  #load .bg { position: absolute; inset: -60px; background: radial-gradient(120% 80% at 50% 20%, #3a1f78, #0e0c14 70%) center / cover no-repeat; filter: blur(30px) brightness(.5) saturate(1.2); }
+  #load .box { position: relative; width: min(84vw, 360px); display: grid; justify-items: center; gap: 18px; text-align: center;
+               padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #load img.art { max-height: min(42dvh, 340px); max-width: 74vw; border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #load img.art[hidden] { display: none; }
+  #load .name { font: 700 19px/1.25 system-ui, -apple-system, sans-serif; color: var(--ink); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  #load .track { width: 100%; height: 8px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; position: relative; }
+  #load .fill { position: absolute; inset: 0 auto 0 0; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #7a4ee0, #c7b3ff); transition: width .35s ease-out; }
+  #load .track.wait .fill { width: 34% !important; animation: rcSweep 1.1s ease-in-out infinite; }
+  @keyframes rcSweep { from { left: -34%; } to { left: 100%; } }
+  #load .step { display: flex; justify-content: space-between; width: 100%; font: 500 13.5px/1.3 system-ui, -apple-system, sans-serif; color: var(--muted); }
+  #load .step b { color: var(--ink); font-weight: 600; }
+  @media (orientation: landscape) { #load .box { grid-template-columns: auto 1fr; width: min(88vw, 640px); text-align: left; align-items: center; column-gap: 26px; }
+    #load img.art { grid-row: span 3; max-height: 62dvh; max-width: 34vw; } #load .name, #load .track, #load .step { justify-self: stretch; } }
+  @media (prefers-reduced-motion: reduce) { #load .track.wait .fill { animation: none; left: 33%; } }
+
+  /* ---- Retro Cloud's own face: buttons with depth that sink and ripple, a D-pad that tips toward the press, and a
+     light that says where the save is (green: on Retro Cloud, amber: waiting on this phone) ---- */
+  .tc.round { background: radial-gradient(circle at 34% 28%, #3b3647, #1d1a24 62%); box-shadow: 0 5px 0 #120f18, 0 9px 16px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.08); transition: transform .05s, box-shadow .05s; }
+  .tc.pillb, .tc.menub { background: linear-gradient(180deg, #2a2633, #1a1721); box-shadow: 0 3px 0 #120f18, inset 0 1px 0 rgba(255,255,255,.07); transition: transform .05s, box-shadow .05s; }
+  .tc.shoulder { background: linear-gradient(180deg, #2a2633, #1a1721); box-shadow: 0 4px 0 #120f18; transition: transform .05s, box-shadow .05s; }
+  .tc.round.down, .tc.pillb.down, .tc.menub.down, .tc.shoulder.down { filter: none; transform: translateY(4px); box-shadow: 0 1px 0 #120f18, 0 2px 6px rgba(0,0,0,.35), inset 0 2px 6px rgba(0,0,0,.45); }
+  .tc.round::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid rgba(199,179,255,.0); pointer-events: none; }
+  .tc.round.down::after { animation: rcRipple .38s ease-out; }
+  @keyframes rcRipple { from { border-color: rgba(199,179,255,.75); transform: scale(.85); } to { border-color: rgba(199,179,255,0); transform: scale(1.25); } }
+  .tc.dpad { transition: transform .06s; transform: perspective(320px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .tc.dpad::before, .tc.dpad::after { background: linear-gradient(180deg, #2b2735, #1b1822); }
+  .tc.down.dpad { filter: none; }
+  .led { display: none; }
+  @media (orientation: portrait) {
+    html.touch:not(.skinned) .led { display: block; position: absolute; top: -17px; left: 7vw; width: 8px; height: 8px; border-radius: 50%; background: #3a3544; box-shadow: 0 0 0 2px rgba(0,0,0,.35); transition: background .3s, box-shadow .3s; }
+    html.touch .led.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    html.touch .led.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    html.touch:not(.skinned) #touch::after { content: ""; position: absolute; right: 7vw; bottom: calc(env(safe-area-inset-bottom, 0px) + 7%); width: 64px; height: 44px; pointer-events: none;
+      background: repeating-linear-gradient(-60deg, rgba(0,0,0,.28) 0 4px, transparent 4px 10px); border-radius: 6px; opacity: .8; }
+    html.n64 #touch::after { display: none; }   /* (the C buttons' stick is there) */
+  }
+  @media (orientation: landscape) {
+    html.touch #touch .tc.round.down, html.touch #touch .tc.pillb.down, html.touch #touch .tc.menub.down, html.touch #touch .tc.shoulder.down { transform: scale(.94); box-shadow: 0 0 0 3px rgba(255,255,255,.45), 0 0 22px rgba(155,123,224,.85); }
+    html.touch #touch .tc.round { background: rgba(18,14,30,.38); box-shadow: none; }
+    html.touch #touch .tc.pillb, html.touch #touch .tc.menub, html.touch #touch .tc.shoulder { background: rgba(18,14,30,.38); box-shadow: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tc.round.down::after { animation: none; } .tc, .tc.dpad { transition: none; } }
+
+  /* ---- a skin the person added (Delta's .deltaskin): its artwork, with each button's spot lighting up as it's pressed ---- */
+  html.skinned #touch { position: fixed !important; inset: 0 !important; margin: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; z-index: 3; pointer-events: none; }
+  html.skinned #touch .brand { display: none; }
+  html.skinned #stage { position: fixed; margin: 0; flex: none; z-index: 2; }
+  html.skinned.skin-over #stage { z-index: 1; }
+  html.skinned.skin-over #touch .skin-art { opacity: var(--o); }
+  .skin-art { position: absolute; pointer-events: none; }
+  .skin-art img, .skin-art canvas { width: 100%; height: 100%; display: block; }
+  .sz { position: absolute; pointer-events: auto; touch-action: none; }
+  .sz i { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .06s;
+          background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(199,179,255,.25) 60%, transparent); }
+  .sz.down i.all, .sz.up-on i.u, .sz.down-on i.d, .sz.left-on i.l, .sz.right-on i.r { opacity: 1; }
+  .sz.down i.all { animation: rcPop .2s ease-out; }
+  .sz.stick .knob canvas, .sz.stick .knob img { width: 100%; height: 100%; display: block; }
+  html.skinned.skin-over #touch .sz.stick .knob { opacity: var(--o); }
+  html.skinned.skin-over #touch .sz.stick.held .knob { opacity: min(1, calc(var(--o) + .35)); }
+  @keyframes rcPop { from { transform: scale(.7); } to { transform: scale(1); } }
+  #sheet .skins { display: grid; gap: 6px; padding: 4px 0 2px; }
+  #sheet .skins[hidden] { display: none; }
+  #sheet .skinrow { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; background: #15121c; border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; width: 100%; }
+  #sheet .skinrow.on { border-color: var(--accent); }
+  #sheet .skinrow b { flex: 1; font-weight: 500; }
+  #sheet .skinrow .x { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 9px; font: inherit; font-size: 13px; }
+  #sheet .skinrow.add { color: var(--accent2, #c7b3ff); justify-content: center; border-style: dashed; cursor: pointer; }
+  #sheet .skinmsg { color: var(--muted); font-size: 13px; padding: 2px 4px; }
+
+  /* "Add to Home Screen" (iPhone and Android phones only, never on a computer or when already opened from the Home Screen) */
+  /* the game stood still (the phone stopped its sound): a tap starts the sound, and the game, again */
+  #tapgo { display: none; }
+  html.tapgo #tapgo { display: grid; place-items: center; position: fixed; inset: 0; z-index: 23; background: rgba(8,6,14,.62); }
+  #tapgo button { display: grid; gap: 6px; justify-items: center; padding: 18px 26px; border-radius: 18px; border: 0; background: #9b7be0; color: #fff; font: 700 18px/1.2 system-ui, -apple-system, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  #tapgo small { font-weight: 500; font-size: 13px; opacity: .9; }
+  html.tip #tip { display: grid; position: fixed; z-index: 22; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 90vw); gap: 10px; padding: 20px;
+                  background: #17141f; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  html.tip #scrim { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.55); }
+  #tip h2 { margin: 0; font-size: 18px; }
+  #tip p { margin: 0; color: #cfc7e3; font-size: 14.5px; line-height: 1.45; }
+  #tip button { justify-self: end; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font: 600 14px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="back" id="back" type="button" title="Back to the game's page">‹ Back</button>
+  <div class="title" id="title">Loading…</div>
+  <div class="ctl" id="ctl" hidden>
+    <button class="ib" id="mute" type="button" title="Sound on/off (Shift+M)" aria-label="Sound on or off"></button>
+    <input class="vol" id="vol" type="range" min="0" max="1" step="0.05" aria-label="Volume" title="Volume">
+    <button class="ib" id="ff" type="button" aria-pressed="false" aria-label="Fast forward"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6.5v11l8-5.5zM12 6.5v11l8-5.5z"/></svg></button>
+    <select class="ffr" id="ffr" aria-label="Fast forward speed" title="Fast forward speed"></select>
+    <button class="ib" id="full" type="button" title="Full screen (Shift+F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <button class="keep" id="keep" type="button" aria-pressed="true" title="Whether this PC keeps the game (so it starts faster next time)"><span>Kept on this PC</span></button>
+  <div class="pill" id="pill" role="status"><i></i><span>Getting the game ready…</span></div>
+</div>
+<div class="note" id="note" hidden></div>
+<div id="stage"><div id="game"></div><div id="net" role="status"><i></i><div><span id="netT"></span><small id="netS"></small></div></div></div>
+<div id="touch" aria-hidden="true">
+  <div class="brand">RETRO CLOUD</div><div class="led" id="led"></div>
+  <div class="tc shoulder" id="t-l" data-btn="L">L</div><div class="tc shoulder" id="t-r" data-btn="R">R</div>
+  <div class="tc dpad" id="t-dpad" data-btn="DPAD"><b class="u"></b><b class="d"></b><b class="l"></b><b class="r"></b></div>
+  <div class="tc round" id="t-a" data-btn="A">A</div>
+  <div class="tc round" id="t-b" data-btn="B">B</div>
+  <div class="tc round" id="t-z" data-btn="Z">Z</div>
+  <div class="tc round" id="t-x" data-btn="X">X</div>
+  <div class="tc round" id="t-y" data-btn="Y">Y</div>
+  <div class="tc stickb" id="t-stick" data-stick="L" aria-label="Stick"><b class="knob"></b></div>
+  <div class="tc stickb cstick" id="t-cstick" data-stick="C" aria-label="C buttons"><b class="knob"></b></div>
+  <div class="tc pillb" id="t-select" data-btn="SELECT"><span>SELECT</span></div>
+  <div class="tc pillb" id="t-start" data-btn="START"><span>START</span></div>
+  <div class="tc menub" id="t-menu" data-menu="1"><span>MENU</span></div>
+  <div class="tc ffb" id="t-ff" data-btn="FF" aria-label="Fast forward"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6.5v11l8-5.5zM12 6.5v11l8-5.5z"/></svg><span>FAST</span></div>
+</div>
+<div id="load" aria-live="polite"><div class="bg"></div><div class="box"><img class="art" alt="" hidden><div class="name" id="loadName">Getting the game ready…</div>
+  <div class="track wait" id="loadTrack"><div class="fill" id="loadFill"></div></div><div class="step"><b id="loadStep">Getting the game ready…</b><span id="loadPct"></span></div></div></div>
+<div id="editbar"><span>Drag the buttons where you want them</span><button type="button" id="eReset">Reset</button><button type="button" id="eDone" class="go">Done</button></div>
+<div id="scrim"></div>
+<div id="sheet" role="dialog" aria-label="Menu">
+  <div class="grab"></div>
+  <div class="row" id="s-save"><span>Save</span><em id="s-save-v">…</em></div>
+  <button class="row" type="button" id="s-ff"><span>Fast forward</span><em id="s-ff-v">Off</em></button>
+  <button class="row" type="button" id="s-sound"><span>Sound</span><em id="s-sound-v">On</em></button>
+  <label class="row" for="s-opacity"><span>Buttons when sideways</span><input type="range" id="s-opacity" min="0.15" max="0.9" step="0.01" value="0.42" aria-label="How see-through the buttons are"></label>
+  <button class="row" type="button" id="s-move"><span>Move buttons</span><em>Drag them where you want</em></button>
+  <button class="row" type="button" id="s-dsl" hidden><span>DS screens sideways</span><em id="s-dsl-v">One above the other</em></button>
+  <button class="row" type="button" id="s-skin"><span>Skin</span><em id="s-skin-v">Retro Cloud</em></button>
+  <div class="skins" id="s-skins" hidden></div>
+  <input type="file" id="s-skinfile" accept=".deltaskin,.zip,application/zip,application/octet-stream" hidden>
+  <button class="row" type="button" id="s-keep"><span>Keep this game on this phone</span><em id="s-keep-v">Yes</em></button>
+  <button class="row" type="button" id="s-clear"><span>Clear kept games</span><em id="s-clear-v">…</em></button>
+  <button class="row" type="button" id="s-full" hidden><span>Play full screen</span><em id="s-full-v">How</em></button>
+  <div class="howfull" id="s-howfull" hidden></div>
+  <button class="row" type="button" id="s-padtest"><span>Test a controller</span><em>What this phone reports</em></button>
+  <button class="row" type="button" id="s-report"><span>Send a report</span><em id="s-report-v">If the game isn't working</em></button>
+  <button class="row end" type="button" id="s-close">Save and close the game</button>
+  <button class="row go" type="button" id="s-resume">Back to the game</button>
+</div>
+<div id="tapgo"><button type="button" id="tapgoBtn">Tap to carry on<small>The phone paused the game's sound</small></button></div>
+<div id="tip" role="dialog" aria-labelledby="tipT"><h2 id="tipT">Play full screen</h2><p id="tipP"></p><button type="button" id="tipOk">Got it</button></div>
+
+<script>
+(() => {
+  // what the page and the emulator say (kept for Menu > Send a report: a phone's browser shows its console to nobody)
+  const LOG = [];
+  const logLine = (kind, args) => { try { LOG.push(`${(performance.now() / 1000).toFixed(1)} ${kind} ` + [...args].map(a => a instanceof Error ? a.message : typeof a === "object" ? JSON.stringify(a) : String(a)).join(" ").slice(0, 400)); if (LOG.length > 300) LOG.splice(0, LOG.length - 300); } catch (e) { /* not kept */ } };
+  for (const k of ["log", "warn", "error"]) { const own = console[k].bind(console); console[k] = (...a) => { logLine(k, a); own(...a); }; }
+  addEventListener("error", e => logLine("page-error", [e.message, e.filename, e.lineno]));
+  addEventListener("unhandledrejection", e => logLine("rejected", [e.reason]));
+  const EJS_DATA = "/ejs/4.2.3/data/";
+  const POLL_MS = 2000;   // how often the game's save is looked at
+  const ALIVE_MS = 30000;   // how often the hub hears the game is still open ("Playing in the browser now")
+  const $ = s => document.querySelector(s);
+  const q = new URLSearchParams(location.search), gid = q.get("gid") || "";
+  const DRY = q.get("dry") === "1";   // trying the player out: it plays your save but never sends one back
+  // Opened over the dashboard from a game's Play button: that click switched the sound on (playGame in index.html), so
+  // the game starts at once with it. On its own (PSP, or opened directly) the player has its own Play button instead.
+  const EMBED = q.get("embed") === "1" && window.parent !== window;
+  let SOUND = null;
+  try { SOUND = EMBED ? window.parent.rcPlayAudio : null; } catch (e) { SOUND = null; }
+  // A controller (a Backbone on an iPhone): over the dashboard the game is in a frame, and the phone's browser may tell
+  // only the page around it that a controller is there. With none of its own, the game reads the dashboard's (the same
+  // site, so it can): EmulatorJS and the player look through this.
+  if (EMBED && navigator.getGamepads) {
+    const own = navigator.getGamepads.bind(navigator);
+    const any = list => !!list && [...list].some(Boolean);
+    try {
+      Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => {
+        const mine = own();
+        if (any(mine)) return mine;
+        try { const theirs = window.parent.navigator.getGamepads(); if (any(theirs)) return theirs; } catch (e) { /* none there either */ }
+        return mine;
+      } });
+    } catch (e) { /* (left as it is) */ }
+  }
+  if (SOUND) {
+    const Orig = window.AudioContext || window.webkitAudioContext;
+    const Given = function () { return SOUND; };   // every AudioContext the emulator makes is the one the click started
+    Given.prototype = Orig.prototype;
+    SOUND.close = () => Promise.resolve();          // (it closes the one it made to read the sample rate: not this one)
+    window.AudioContext = window.webkitAudioContext = Given;
+  }
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+                  del(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing kept */ } } };
+  const back = () => { if (EMBED && window.parent.rcClosePlayer) window.parent.rcClosePlayer(); else if (document.referrer.startsWith(location.origin + "/") && history.length > 1) history.back(); else location.href = "/#roms"; };
+  const pill = (cls, text, title) => { const p = $("#pill"), sp = p.querySelector("span"); p.className = "pill " + (cls || ""); if (sp.textContent !== text) sp.textContent = text; p.title = title || text;
+    const sv = document.getElementById("s-save-v"); if (sv) sv.textContent = text;
+    const led = document.getElementById("led"); if (led) led.className = "led " + (cls === "ok" ? "ok" : cls === "warn" || cls === "bad" ? "warn" : ""); };
+  let noteTimer = null;
+  // (stay: shown until the next note takes its place, or it's put away)
+  const note = (text, kind, stay) => { const n = $("#note"); n.className = "note" + (kind ? " " + kind : ""); n.textContent = text; n.hidden = false; clearTimeout(noteTimer); if (!stay) noteTimer = setTimeout(() => { n.hidden = true; }, 3500); };
+  const stop = (title, text, retry) => {
+    document.documentElement.classList.remove("touch", "gb", "gba", "sheet", "booting");
+    $("#stage").innerHTML = `<div class="msg"><h1></h1><p></p>${retry ? `<button type="button" id="retry">Try again</button>` : ""}<a href="/#roms">Back to the library</a></div>`;
+    $(".msg h1").textContent = title; $(".msg p").textContent = text;
+    $(".msg a").onclick = e => { e.preventDefault(); back(); };
+    if (retry) $("#retry").onclick = () => { $("#stage").innerHTML = `<div id="game"></div>`; retry(); };
+    pill("bad", "Not playing");
+  };
+  const time = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const mb = n => n >= 1048576 ? Math.round(n / 1048576) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  const b64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const hash = bytes => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < bytes.length; i++) { h1 = Math.imul(h1 ^ bytes[i], 2654435761); h2 = Math.imul(h2 ^ bytes[i], 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16) + ":" + bytes.length; };
+  const blank = bytes => bytes.length > 0 && (bytes.every(b => b === 0) || bytes.every(b => b === 255));
+  let S = null, base = "", busy = false, unsent = null, stopped = false, sentAt = null, played = false, failed = "";
+
+  $("#back").onclick = back;
+
+  // ---- whether this PC keeps the game (and EmulatorJS's own files) after it's closed ----
+  const KEEP_KEY = "rc.playKeep";
+  let keep = store.get(KEEP_KEY) !== "0";
+  const drawKeep = () => { const k = $("#keep"); k.setAttribute("aria-pressed", String(keep)); k.querySelector("span").textContent = keep ? "Kept on this PC" : "Not kept on this PC";
+    k.title = keep ? "This PC keeps the game so it starts faster next time. Click if it isn't your PC." : "Nothing is kept on this PC: the game, the emulator and its copy of your save are cleared when you close it."; };
+  drawKeep();
+  $("#keep").onclick = () => { keep = !keep; store.set(KEEP_KEY, keep ? "1" : "0"); drawKeep(); note(keep ? "This PC keeps the game for next time" : "Cleared from this PC when you close it"); };
+  function forget() {   // "Not kept on this PC": EmulatorJS's own storage goes (an unsent save of ours stays until it's sent)
+    if (keep) return;
+    for (const db of ["/data/saves", "EmulatorJS-roms", "EmulatorJS-Cache", "EmulatorJS-core", "EmulatorJS-bios", "EmulatorJS-states"]) {
+      try { indexedDB.deleteDatabase(db); } catch (e) { /* not there */ }
+    }
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith("ejs-")) localStorage.removeItem(k); } catch (e) { /* nothing kept */ }
+    try { if (window.caches) caches.delete("rc-games"); } catch (e) { /* none kept */ }
+  }
+
+  // ---- a save that hasn't reached Retro Cloud yet: kept in this browser (per person and game) until it has ----
+  // (closing the tab right after saving, the hub out of reach, a slow link: it's sent the next time the game opens,
+  // before that game's save is loaded, through the same checks)
+  const pendKey = () => S && `rc.playPending.${S.you}.${gid}`;
+  function keepPending(save) {
+    if (!S || DRY || !save) return;
+    const rec = { base, sig: save.sig, at: Date.now(), rtc: save.rtc ? b64(save.rtc) : null };
+    if (save.files) rec.files = Object.entries(save.files).map(([rel, d]) => ({ rel, data: b64(d) })); else rec.data = b64(save.bytes);
+    store.set(pendKey(), JSON.stringify(rec));
+  }
+  // (only that save's own copy: a newer one kept while it was on its way stays until it's sent too)
+  const dropPending = sig => { if (!S) return; const kept = readPending(); if (!kept || !sig || kept.sig === sig) store.del(pendKey()); };
+  function readPending() { try { return JSON.parse(store.get(pendKey()) || "null"); } catch (e) { return null; } }
+
+  // ---- the game's save inside EmulatorJS ----
+  function wipe(fs, dir) {   // the browser's own copy of saves: never played from (the hub's newest is put in instead)
+    if (!fs.analyzePath(dir).exists) return;
+    for (const n of fs.readdir(dir)) {
+      if (n === "." || n === "..") continue;
+      const p = dir + "/" + n;
+      if (fs.isDir(fs.stat(p).mode)) { wipe(fs, p); fs.rmdir(p); } else fs.unlink(p);
+    }
+  }
+  function mkdirs(fs, dir) { let cur = ""; for (const part of dir.split("/").filter(Boolean)) { cur += "/" + part; if (!fs.analyzePath(cur).exists) fs.mkdir(cur); } }
+  const PSP_DIR = "/data/saves/PSP/SAVEDATA";
+  const rtcPath = path => path.replace(/\.[^./]+$/, "") + ".rtc";
+  // Pokemon Red/Blue/Yellow and Gold/Silver/Crystal rewrite the start of their save memory (sprite buffers, scratch
+  // space) all the time while playing, so that alone was sent as a "save" (and made a needless second upload). A save
+  // that passes the game's own checksum is compared without it, as the save bridges do (BridgeCore Get-PokeScratch).
+  function pokeScratch(r) {
+    if (!r || r.length < 0x8000) return 0;
+    let s = 0;
+    for (let i = 0x2598; i <= 0x3522; i++) s += r[i];
+    if (((~s) & 0xff) === r[0x3523]) return 0x598;
+    for (const [end, at] of [[0x2D68, 0x2D69], [0x2B82, 0x2D0D]]) {
+      s = 0;
+      for (let i = 0x2009; i <= end; i++) s += r[i];
+      if ((s & 0xffff) === r[at] + 256 * r[at + 1]) return 0x600;
+    }
+    return 0;
+  }
+  const saveSig = bytes => { if (!S || !S.rtc) return hash(bytes); const n = pokeScratch(bytes); if (!n) return hash(bytes); const c = bytes.slice(); c.fill(0, 0, n); return hash(c); };
+  function readSave() {   // what the game has saved now: {bytes} for a battery save, {files} for a PSP save folder
+    const gm = window.EJS_emulator.gameManager, fs = gm.FS;
+    if (S.saveFolder) {
+      const files = {};
+      const walk = (dir, rel) => { for (const n of fs.readdir(dir)) { if (n === "." || n === "..") continue; const p = dir + "/" + n, r = rel ? rel + "/" + n : n;
+        if (fs.isDir(fs.stat(p).mode)) walk(p, r); else files[r] = fs.readFile(p); } };
+      if (fs.analyzePath(PSP_DIR).exists) for (const d of fs.readdir(PSP_DIR)) if (/^[A-Z]{4}\d{5}/.test(d)) walk(PSP_DIR + "/" + d, d);
+      const keys = Object.keys(files).sort();
+      return keys.length ? { files, sig: keys.map(k => k + "=" + hash(files[k])).join("|") } : null;
+    }
+    const path = gm.getSaveFilePath();
+    if (!path || !fs.analyzePath(path).exists) return null;
+    const bytes = fs.readFile(path);
+    const rp = rtcPath(path), rtc = S.rtc && fs.analyzePath(rp).exists ? fs.readFile(rp) : null;   // the Game Boys' clock goes with it
+    return bytes.length && !blank(bytes) ? { bytes, rtc, sig: saveSig(bytes) } : null;
+  }
+
+  // ---- sending saves to Retro Cloud ----
+  let last = null, seenOnce = null;   // last: the save the hub has; seenOnce: a change seen once, sent when seen again
+  async function post(path, body, keepalive) {
+    return fetch(path, { method: "POST", keepalive: !!keepalive, headers: { "Content-Type": "application/json", "X-RetroCloud": "1" }, body: JSON.stringify(body) });
+  }
+  async function freshToken() {   // the game was open long enough for its session to end (2 days): a new one, same game
+    const r = await fetch("/api/play/start?gid=" + encodeURIComponent(gid), { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.token) { S.token = j.token; return true; }
+    return false;
+  }
+  const SAVING_NOTE = "Saving to Retro Cloud… please don't close the game";
+  async function send(save, keepalive) {
+    if (DRY) { last = save.sig; unsent = null; pill("warn", "Test mode: this save isn't sent", "Opened with ?dry=1: saves made here stay in this tab"); return true; }
+    busy = true;
+    keepPending(save);
+    // a phone shows no bar: while the save goes up, a note that stays until "Saved" takes its place
+    if (TOUCH && !keepalive) note(SAVING_NOTE, "", true);
+    const body = { token: S.token, base, rtc: save.rtc ? b64(save.rtc) : undefined };
+    if (save.files) body.files = Object.entries(save.files).map(([rel, d]) => ({ rel, data: b64(d) })); else body.data = b64(save.bytes);
+    try {
+      let r = await post("/api/play/save", body, keepalive);
+      let j = await r.json().catch(() => ({}));
+      if (r.status === 403 && /session has ended/i.test(j.error || "") && await freshToken()) {
+        body.token = S.token;
+        r = await post("/api/play/save", body, keepalive);
+        j = await r.json().catch(() => ({}));
+      }
+      if (r.status === 401) { failed = "signin"; pill("bad", "Signed out: sign in again to keep saving", "Your save is kept in this browser and sent once you're signed in"); unsent = save; return false; }
+      if (r.status >= 500 || r.status === 0) throw new Error("hub " + r.status);
+      markOnline();
+      if (r.status === 403) {   // the session ended or remote play was switched off: kept here, not sent again this time
+        unsent = null; stopped = true; keepPending(save); failed = "refused:" + (j.error || "");
+        pill("bad", "Save not sent: kept in this browser", (j.error || "Retro Cloud didn't take this save") + " It's kept in this browser and sent the next time you play this game here.");
+        return false;
+      }
+      if (!r.ok || j.error) { unsent = null; last = save.sig; dropPending(save.sig); pill("bad", "Save not kept", j.error || "The hub refused this save"); return true; }
+      base = j.base || base; last = save.sig; unsent = null; sentAt = time(); dropPending(save.sig);
+      if (TOUCH && !j.same) note(j.conflict ? "Another device saved this game too: both saves kept" : `Saved to Retro Cloud ✓ ${sentAt}`, j.conflict ? "warn" : "ok");
+      if (j.conflict) {
+        stopped = true;
+        pill("warn", "Another device saved this game too", "Another device saved this game while you were playing here. Both saves are kept: choose which to keep on the game's page. Saves from here won't be sent again this session.");
+      } else pill("ok", `Saved to Retro Cloud ${sentAt}`, j.syncPending ? "Saved on the hub; your devices get it in a moment" : "Saved on the hub, on its way to your devices");
+      return true;
+    } catch (e) {
+      unsent = save; failed = "offline"; markOffline();
+      pill("warn", "Not saved yet: trying again", "The hub couldn't be reached. The save is kept in this browser and sent as soon as it can be.");
+      return false;
+    } finally {
+      busy = false;
+      const n = $("#note");
+      if (n.textContent === SAVING_NOTE && !n.hidden) n.hidden = true;   // (the same save as before, or it didn't go: the bar says which)
+    }
+  }
+  function poll() {
+    if (stopped || busy || !window.EJS_emulator || !window.EJS_emulator.started) return;
+    const gm = window.EJS_emulator.gameManager;
+    try { gm.saveSaveFiles(); } catch (e) { return; }
+    let save;
+    try { save = readSave(); } catch (e) { return; }
+    if (!played) { last = save ? save.sig : null; seenOnce = null; return; }   // nothing pressed yet: what a game writes as it starts isn't a save
+    if (unsent && (!save || save.sig === unsent.sig)) { send(unsent); return; }
+    if (!save || save.sig === last) { seenOnce = null; return; }
+    if (seenOnce !== save.sig) { seenOnce = save.sig; keepPending(save); return; }   // seen once (kept here already): sent when the same next time
+    seenOnce = null;
+    pill("", "Saving to Retro Cloud… please don't close");
+    send(save);
+  }
+  // the player has pressed something (a key, the screen, a controller): from then on a change is a save they made
+  // (the bar's own buttons, the volume, full screen, aren't playing: only the game's area, keys and controllers)
+  const pressed = e => { if (e.type === "keydown" ? !(e.target && e.target.closest && e.target.closest(".bar")) : !!(e.target && e.target.closest && e.target.closest("#stage, #touch [data-btn]"))) played = true; };
+  for (const ev of ["keydown", "pointerdown", "touchstart"]) addEventListener(ev, pressed, { capture: true, passive: true });
+  setInterval(() => { if (played) return; for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) if (pad && pad.buttons.some(b => b.pressed)) played = true; }, 250);
+
+  // ---- controllers: a note when one connects, and three EmulatorJS 4.2.3 quirks put right ----
+  addEventListener("gamepadconnected", e => note(`Controller connected: ${(e.gamepad.id || "").replace(/\s*\(.*$/, "").slice(0, 40) || "ready"}`));
+  addEventListener("gamepaddisconnected", () => note("Controller disconnected"));
+  function fixControllers(emu) {
+    const pads = emu.gamepad;
+    if (!pads || !pads.listeners || emu.rcPadsFixed) return;
+    emu.rcPadsFixed = true;
+    // 1. EmulatorJS looks a pad up in its own short list by the browser's number for it: a lone pad the browser calls
+    //    number 1 (Chrome does) stopped the pad working. The browser's number is turned into its place in the list.
+    if (typeof emu.getGamepadSelectionValue !== "function") {
+      for (const name of ["connected", "axischanged", "buttondown", "buttonup"]) {
+        const fn = pads.listeners[name];
+        if (typeof fn !== "function") continue;
+        pads.listeners[name] = ev => {
+          const at = (pads.gamepads || []).findIndex(p => p && p.index === ev.gamepadIndex);
+          if (at !== -1) fn(Object.assign({}, ev, { gamepadIndex: at }));
+        };
+      }
+    }
+    // 2. A stick or trigger let go of is only released when it reads 0: one that jumps straight from one side to the
+    //    other (or a trigger resting at -1) stayed held. A 0 is passed on first whenever it skips over the middle.
+    const axis = pads.listeners.axischanged;
+    if (typeof axis === "function") {
+      const side = v => (v > 0.5 ? 1 : v < -0.5 ? -1 : 0), lastVal = new Map();
+      pads.listeners.axischanged = ev => {
+        const k = ev.gamepadIndex + ":" + ev.axis, v = ev.value || 0, was = lastVal.get(k) || 0;
+        lastVal.set(k, v);
+        if (!("oldValue" in ev) && side(v) !== 0 && side(v) + side(was) === 0) axis(Object.assign({}, ev, { value: 0 }));
+        axis(ev);
+      };
+    }
+    // 3. Pads already plugged in before the game started were seen before EmulatorJS listened for them: told again.
+    if (pads.dispatchEvent) for (const pad of [...(pads.gamepads || [])]) { if (pad) try { pads.dispatchEvent("connected", { gamepadIndex: pad.index }); } catch (e) { /* skip it */ } }
+  }
+
+  // ---- a controller's left stick works the D-pad too (Game Boy, Game Boy Color, GBA: the consoles have no stick) ----
+  // EmulatorJS gives each button one controller input, and the D-pad's are the controller's D-pad, so the stick is
+  // read here and pressed as the D-pad for that controller's player. Either one holds a direction: letting go of one
+  // doesn't let go of a direction the other still holds. Left as it is when the player put the stick on something.
+  const STICK_SYSTEMS = new Set(["gb", "gbc", "gba"]);
+  const STICK_DIRS = [[4, 12, (x, y) => y < -0.5], [5, 13, (x, y) => y > 0.5], [6, 14, (x, y) => x < -0.5], [7, 15, (x, y) => x > 0.5]];   // [RetroPad, pad button, stick]
+  function stickAsDpad(emu) {
+    if (!STICK_SYSTEMS.has(S.system) || emu.rcStick) return;
+    emu.rcStick = true;
+    const held = new Map();   // "<player>:<RetroPad>" -> [stick, D-pad] as last seen
+    // (the stick put on a button by the player: not its own analog inputs 16-23 or the stick clicks 14-15, which a
+    // Game Boy or GBA game never reads)
+    const stickTaken = player => Object.entries((emu.controls || {})[player] || {}).some(([i, c]) => !(i >= 14 && i <= 23) && c && /^LEFT_STICK_[XY]/.test(String(c.value2 || "")));
+    (function tick() {
+      requestAnimationFrame(tick);   // (for as long as the page is open: a hidden page's frames stop by themselves)
+      if (!emu.started || !emu.gameManager) return;
+      const sel = emu.gamepadSelection || [];
+      for (const p of navigator.getGamepads ? navigator.getGamepads() : []) {
+        if (!p || !p.axes || p.axes.length < 2) continue;
+        const player = sel.indexOf(p.id + "_" + p.index);
+        if (player < 0 || stickTaken(player)) continue;
+        const x = p.axes[0] || 0, y = p.axes[1] || 0;
+        for (const [rp, btn, on] of STICK_DIRS) {
+          const k = player + ":" + rp, was = held.get(k) || [false, false];
+          const stick = on(x, y), dpad = !!(p.buttons[btn] && p.buttons[btn].pressed);
+          // pressed: the stick moved onto it, or the D-pad let go of it while the stick still holds it
+          if (stick && (!was[0] || (was[1] && !dpad))) emu.gameManager.simulateInput(player, rp, 1);
+          else if (!stick && was[0] && !dpad) emu.gameManager.simulateInput(player, rp, 0);
+          if (stick) played = true;
+          held.set(k, [stick, dpad]);
+        }
+      }
+    })();
+  }
+
+  // ---- looked away (another tab, the window minimised): the game pauses, and its save goes now ----
+  let autoPaused = false;
+  async function sendNow() {   // a save made just before looking away: sent at once (a hidden tab's timers slow right down)
+    if (stopped || !played || !window.EJS_emulator || !window.EJS_emulator.started) return;
+    let save = null;
+    try { window.EJS_emulator.gameManager.saveSaveFiles(); save = readSave(); } catch (e) { return; }
+    if (!save || save.sig === last) return;
+    keepPending(save);   // on the phone first: an iPhone may stop the page before the upload is done
+    if (busy) return;    // (one already on its way: this newer one is kept, and goes when the page is next open)
+    seenOnce = null; pill("", "Saving to Retro Cloud… please don't close"); await send(save);
+  }
+  document.addEventListener("visibilitychange", () => {
+    const emu = window.EJS_emulator;
+    if (!emu || !emu.started) return;
+    if (document.hidden) {
+      if (!emu.paused) { emu.pause(); autoPaused = true; }
+      sendNow();
+    } else if (autoPaused) {
+      autoPaused = false;
+      emu.play();
+      note("Carrying on where you left off");
+    }
+  });
+
+  // ---- the bar's sound and full screen (EmulatorJS's own are in a menu that only shows on hover) ----
+  const SPEAKER = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="m16 9 6 6M22 9l-6 6"/>'}</svg>`;
+  function drawSound() {
+    const emu = window.EJS_emulator;
+    if (!emu) return;
+    const v = emu.muted ? 0 : emu.volume;
+    $("#vol").value = String(v);
+    $("#mute").innerHTML = SPEAKER(v > 0);
+  }
+  function setSound(v) {
+    const emu = window.EJS_emulator;
+    if (!emu || !emu.setVolume) return;
+    if (v > 0) emu.volume = v;
+    emu.setVolume(v);   // (EmulatorJS keeps it with its settings: those go to Retro Cloud, see keepSettings)
+    drawSound();
+  }
+  $("#vol").addEventListener("input", e => setSound(parseFloat(e.target.value)));
+  $("#mute").onclick = () => { const emu = window.EJS_emulator; if (emu) setSound(emu.muted || emu.volume === 0 ? (emu.volume || 0.5) : 0); };
+  const fullEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFull() {
+    const st = $("#stage");
+    if (fullEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (st.requestFullscreen || st.webkitRequestFullscreen).call(st);
+  }
+  $("#full").onclick = toggleFull;
+  addEventListener("keydown", e => {   // F and M, unless EmulatorJS's own menus are being typed in
+    if (e.ctrlKey || e.metaKey || e.altKey || !window.EJS_emulator || !window.EJS_emulator.started || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
+    if (e.key === "F11") return;
+    // (Shift: F and M alone are some of the game's own keys. The game never sees these.)
+    if (e.code === "KeyF" && e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); toggleFull(); }
+    if (e.code === "KeyM" && e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); $("#mute").click(); }
+  }, true);
+
+  // ---- fast forward, as Visual Boy Advance has it: hold Space while it's needed, or the bar's button to keep it on ----
+  const FF_SPEEDS = [["1.5", "1.5×"], ["2.0", "2×"], ["3.0", "3×"], ["4.0", "4×"], ["6.0", "6×"], ["8.0", "8×"], ["unlimited", "Max"]];
+  const ffOn = () => !!(window.EJS_emulator && window.EJS_emulator.isFastForward);
+  const ffRatio = () => { const e = window.EJS_emulator || {}; return (e.allSettings || {})["ff-ratio"] || (e.settings || {})["ff-ratio"] || "3.0"; };
+  const ffLabel = r => (FF_SPEEDS.find(x => x[0] === r) || [r, parseFloat(r) + "×"])[1];
+  function drawFF() {
+    const b = $("#ff"), on = ffOn(), r = ffRatio(), sel = $("#ffr");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    document.querySelectorAll('#touch [data-btn="FF"]').forEach(el => el.classList.toggle("on", on));
+    b.title = (on ? `Fast forward on (${ffLabel(r)}): click for normal speed` : `Fast forward (${ffLabel(r)})`) + (spaceFree() ? " · or hold Space" : "");
+    if (!sel.options.length || ![...sel.options].some(o => o.value === r)) {
+      const list = FF_SPEEDS.some(x => x[0] === r) ? FF_SPEEDS : [...FF_SPEEDS, [r, ffLabel(r)]];
+      sel.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    }
+    sel.value = r;
+  }
+  function setFF(on) {
+    const e = window.EJS_emulator;
+    if (!e || !e.started || !e.changeSettingOption || ffOn() === on) return;
+    e.changeSettingOption("fastForward", on ? "enabled" : "disabled");   // (EmulatorJS's own menu shows it too)
+    drawFF();
+  }
+  // Space is free unless the person has made it one of the game's buttons
+  const spaceFree = () => { const c = (window.EJS_emulator || {}).controls || {}; return !Object.values(c).some(p => p && Object.values(p).some(k => k && k.value === "space")); };
+  $("#ff").onclick = () => { setFF(!ffOn()); note(ffOn() ? `Fast forward · ${ffLabel(ffRatio())}` : "Normal speed"); };
+  $("#ffr").onchange = e => {
+    const em = window.EJS_emulator;
+    if (!em || !em.changeSettingOption) return;
+    em.changeSettingOption("ff-ratio", e.target.value);   // kept with the settings (they follow the person)
+    drawFF();
+    note(`Fast forward speed · ${ffLabel(e.target.value)}`);
+  };
+  let ffHold = null;   // holding Space: whether fast forward was already on (then letting go leaves it on)
+  addEventListener("keydown", e => {
+    if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey || !window.EJS_emulator || !window.EJS_emulator.started || !spaceFree()) return;
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test((e.target || {}).tagName)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat || ffHold !== null) return;
+    ffHold = ffOn();
+    setFF(true);
+  }, true);
+  const letGo = () => { if (ffHold === null) return; const was = ffHold; ffHold = null; if (!was) setFF(false); };
+  addEventListener("keyup", e => { if (e.code === "Space" && ffHold !== null) { e.preventDefault(); e.stopImmediatePropagation(); letGo(); } }, true);
+  addEventListener("blur", letGo);   // (Space let go in another window: never stuck sped up)
+
+  // ---- the player's settings follow the person: kept on Retro Cloud per console, put in before the game starts ----
+  // EmulatorJS keeps controls, the screen filter, core options and the volume in this browser, per game. Retro Cloud
+  // keeps them per person and console instead: set the controls once and every GBA game, on any computer, has them.
+  // Retro Cloud's own (saves depend on them), and fast forward / slow motion being on: never kept, a game never opens sped up
+  const FIXED = ["save-state-location", "rewindEnabled", "save-save-interval", "fastForward", "slowMotion"];
+  // what this player sets whatever the person kept, and never keeps for them: a DS's touch screen reads where the finger
+  // (or the click) is ("Mouse", melonDS's own default, moves a pointer by how far the mouse travels: a tap landed
+  // nowhere near it); on a phone its two screens are one above the other, as a DS is held (and as a skin draws them)
+  // (sideways, the person can have them side by side instead: Menu > DS screens sideways; upright they'd be tiny)
+  const dsSide = j => !!("dsSide" in touchPrefs ? touchPrefs.dsSide : (((j && j.settings) || {}).touch || {}).dsSide) && innerWidth > innerHeight;
+  const pinned = j => j.system !== "nds" ? {} : Object.assign({ melonds_touch_mode: "Touch" }, PHONE ? { melonds_screen_layout: dsSide(j) ? "Left/Right" : "Top/Bottom" } : {});
+  function dsScreens() {   // the two screens as the phone is held now (turned, or the Menu's choice changed)
+    const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+    if (!S || S.system !== "nds" || !PHONE || !gm) return;
+    const want = pinned(S).melonds_screen_layout;
+    if (dsScreens.now === want) return;
+    dsScreens.now = want;
+    try { gm.setVariable("melonds_screen_layout", want); } catch (e) { /* as it was */ }
+  }
+  const touchPrefs = { opacity: 0.42 };   // how see-through the sideways buttons are (phones)
+  function putSettings(emu) {
+    const mine = (S.settings || {}).console, sound = (S.settings || {}).sound;
+    const tp = (S.settings || {}).touch;
+    if (tp && typeof tp.opacity === "number") touchPrefs.opacity = tp.opacity;
+    if (tp && tp.layout && typeof tp.layout === "object") touchPrefs.layout = tp.layout;
+    if (tp && typeof tp.dsSide === "boolean") touchPrefs.dsSide = tp.dsSide;
+    root.style.setProperty("--o", String(touchPrefs.opacity));
+    try {
+      if (mine) {
+        const settings = Object.assign({}, mine.settings || {});
+        for (const k of FIXED) delete settings[k];
+        Object.assign(settings, pinned(S));
+        // controls are one map per player (0-3): anything else (none kept yet) is EmulatorJS's own defaults
+        const ok = c => c && typeof c === "object" && [0, 1, 2, 3].every(i => c[i] && typeof c[i] === "object");
+        const controls = ok(mine.controls) ? mine.controls : JSON.parse(JSON.stringify(emu.defaultControllers || { 0: {}, 1: {}, 2: {}, 3: {} }));
+        localStorage.setItem(emu.getLocalStorageKey(), JSON.stringify({ controlSettings: controls, settings, cheats: [] }));
+      } else localStorage.removeItem(emu.getLocalStorageKey());   // (none kept yet: EmulatorJS's own defaults)
+      if (sound) localStorage.setItem("ejs-settings", JSON.stringify({ volume: sound.volume, muted: !!sound.muted }));
+    } catch (e) { /* no storage here: EmulatorJS's defaults */ }
+    const own = emu.saveSettings.bind(emu);
+    let sent = JSON.stringify(mine ? { c: mine.controls || {}, s: mine.settings || {}, v: sound } : null), timer = null;
+    emu.saveSettings = function () {
+      own();
+      if (DRY || !emu.started) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const settings = {};
+        for (const [k, v] of Object.entries(emu.settings || {})) if (!FIXED.includes(k)) settings[k] = v;
+        const was = (mine && mine.settings) || {};
+        for (const k of Object.keys(pinned(S))) { if (k in was) settings[k] = was[k]; else delete settings[k]; }   // (kept as it was)
+        const now = JSON.stringify({ c: emu.controls || {}, s: settings, v: { volume: emu.volume, muted: !!emu.muted }, t: touchPrefs });
+        if (now === sent) return;
+        sent = now;
+        post("/api/play/settings", { token: S.token, controls: emu.controls || {}, settings, volume: emu.volume, muted: !!emu.muted, touch: touchPrefs }).catch(() => {});
+      }, 1500);
+    };
+  }
+
+
+  // ---- phones: the loading screen (the bar runs through the steps: the emulator, the game, unpacking, your save) ----
+  const STEPS = { core: [0, 25, "Getting the emulator ready"], game: [25, 85, "Downloading the game"], unpack: [85, 94, "Unpacking the game"], save: [94, 100, "Loading your save"] };
+  function loadUp() {   // (phones only: a computer keeps its cover over the game area)
+    if (!TOUCH) return;
+    root.classList.add("booting");
+    const c = S.cover || null, img = $("#load img.art");
+    if (c && (c.l || c.s)) {
+      img.src = c.l || c.s; img.hidden = false; img.onerror = () => { img.hidden = true; };
+      $("#load .bg").style.backgroundImage = `url("${(c.b || c.l || c.s).replace(/"/g, "%22")}")`;
+    }
+    $("#loadName").textContent = S.title;
+    loadStep("core", null);
+  }
+  function loadStep(step, pct, extra) {
+    if (!root.classList.contains("booting")) return;
+    const [from, to, label] = STEPS[step] || STEPS.core, known = typeof pct === "number" && isFinite(pct);
+    $("#loadTrack").classList.toggle("wait", !known);
+    if (known) $("#loadFill").style.width = Math.round(from + (to - from) * Math.max(0, Math.min(100, pct)) / 100) + "%";
+    $("#loadStep").textContent = label + "…";
+    $("#loadPct").textContent = known ? `${Math.round(pct)}%${extra ? " · " + extra : ""}` : (extra || "");
+  }
+  function loadDone(text) {   // the game's running (or a Play button to tap): the loading screen fades away
+    if (!root.classList.contains("booting")) return;
+    if (text) { $("#loadTrack").classList.remove("wait"); $("#loadFill").style.width = "100%"; $("#loadStep").textContent = text; $("#loadPct").textContent = ""; }
+    const l = $("#load");
+    l.classList.add("out");
+    setTimeout(() => { root.classList.remove("booting"); l.classList.remove("out"); }, 480);
+  }
+
+  // ---- a big game on a phone (a PlayStation disc: hundreds of MB): kept by the player, not by EmulatorJS ----
+  // EmulatorJS keeps a game by copying the whole download into the browser's database as it starts: for a moment two
+  // copies, with the emulator starting too, and an iPhone closed the page (back on the ROMs page, the game never
+  // started). Here the download goes straight to the phone's storage as it comes (Cache Storage: nothing held in
+  // memory), and the emulator is given that stored file (one copy, read when it starts). Next time it starts from the
+  // phone. Not possible here (no Cache Storage, full, an error): EmulatorJS downloads it as before, without keeping it.
+  const BIG_GAME = 96 * 2 ** 20, GAME_CACHE = "rc-games";
+  // The game as EmulatorJS reads a File it's given (its name, and arrayBuffer()), over the buffer it was read into: no
+  // copy (a File made from the bytes copies them)
+  class GameFile extends File {
+    constructor(data, name) { super([], name); this.rcData = data; }
+    arrayBuffer() { return Promise.resolve(this.rcData.buffer); }
+  }
+  // The download is kept in pieces as it comes (PART each, and a note of how far it got): a download cut off (the signal
+  // went, the phone put the page away) carries on from the last whole piece the next time (Try again), not from the
+  // start. The hub sends the rest from there (Range), and the whole game again only if the files changed (If-Range).
+  const PART = 16 * 2 ** 20;
+  async function bigGame(rom) {   // -> a File of the game from the phone's storage, {interrupted, total}, or null (the usual way)
+    if (!window.caches) return null;
+    try {
+      const c = await caches.open(GAME_CACHE), key = new URL(rom.url, location.href).href;
+      const path = u => u.split("?")[0], version = u => new URL(u).searchParams.get("v");
+      const partKey = i => key + "&rc-part=" + i, metaKey = key + "&rc-meta=1";
+      const whole = await c.match(key);   // (a game kept in one piece, before pieces)
+      if (whole) return await readGame([whole], +whole.headers.get("Content-Length") || 0, rom);
+      const m = await c.match(metaKey);
+      let meta = m ? await m.json().catch(() => null) : null;
+      if (!meta || !meta.done) {
+        const r = await downloadGame(c, rom, partKey, metaKey, meta);
+        if (r !== true) return r;
+        meta = await (await c.match(metaKey)).json();
+      }
+      for (const k of await c.keys()) if (path(k.url) === path(key) && version(k.url) !== version(key)) await c.delete(k);   // (an older version of it)
+      const parts = [];
+      for (let i = 0; i < meta.parts; i++) { const r = await c.match(partKey(i)); if (!r) { await c.delete(metaKey); return null; } parts.push(r); }
+      return await readGame(parts, meta.total, rom);
+    } catch (e) { console.warn("big game: kept the usual way", e); return null; }
+  }
+  // the download, a piece at a time, from the last whole piece kept (if any): true when it's all there
+  async function downloadGame(c, rom, partKey, metaKey, meta) {
+    let n = 0, have = 0, total = meta ? meta.total : 0, etag = meta ? meta.etag : "";
+    if (meta && meta.part === PART) { while (n < meta.parts && await c.match(partKey(n))) n++; have = n * PART; }
+    loadStep("game", total ? have / total * 100 : 0);
+    if (have) logLine("download", [`carrying on from ${mb(have)} of ${mb(total)}`]);
+    let res;
+    try { res = await fetch(rom.url, { cache: "no-store", credentials: "same-origin", headers: have && etag ? { Range: `bytes=${have}-`, "If-Range": etag } : {} }); }
+    catch (e) { return { interrupted: have, total }; }
+    if (!(res.ok || res.status === 206) || !res.body) return null;
+    if (res.status !== 206) { n = 0; have = 0; }   // (the whole game again: it changed, or the hub can't carry on)
+    etag = res.headers.get("ETag") || "";
+    total = res.status === 206 ? +((res.headers.get("Content-Range") || "").split("/")[1] || 0) : +res.headers.get("Content-Length") || 0;
+    if (!total) return null;
+    const note_ = done => c.put(metaKey, new Response(JSON.stringify({ total, etag, part: PART, parts: n, done }), { headers: { "Content-Type": "application/json" } }));
+    await note_(false);
+    const rd = res.body.getReader(), buf = new Uint8Array(PART);
+    let at = 0;
+    const keep_ = async () => { await c.put(partKey(n), new Response(new Blob([buf.subarray(0, at)]))); n++; have += at; at = 0; await note_(false); };
+    try {
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        for (let off = 0; off < value.length;) {
+          const k = Math.min(value.length - off, PART - at);
+          buf.set(value.subarray(off, off + k), at);
+          at += k; off += k;
+          if (at === PART) await keep_();
+        }
+        loadStep("game", Math.min(100, (have + at) / total * 100));
+      }
+      if (at) await keep_();
+    } catch (e) { logLine("download", [`stopped at ${mb(have)} of ${mb(total)}: ${e && e.message}`]); return { interrupted: have, total }; }
+    if (have !== total) return { interrupted: have, total };
+    await note_(true);
+    return true;
+  }
+  // a kept game read into one buffer of its own size, a piece at a time: a Blob of it read whole (blob(), then its
+  // arrayBuffer) held a second copy for a moment as it started, a game's size more at the very peak
+  async function readGame(responses, n, rom) {
+    if (!n) return null;
+    const buf = new Uint8Array(n);
+    let at = 0;
+    for (const r of responses) {
+      const rd = r.body && r.body.getReader();
+      if (!rd) return null;
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        if (at + value.length > n) return null;   // (not the size it was kept as: the usual way)
+        buf.set(value, at);
+        at += value.length;
+      }
+    }
+    return at === n ? new GameFile(buf, rom.name || "game.zip") : null;
+  }
+
+  // ---- the game's cover while it comes down and starts ----
+  function showCover() {
+    if (TOUCH) return loadUp();
+    const c = S.cover || null;
+    if (!c || !(c.l || c.s)) return;
+    $("#stage").insertAdjacentHTML("beforeend", `<div id="cover" aria-hidden="true"><div class="bg"></div><div class="box"><img class="art" alt=""><div class="line"></div></div></div>`);
+    $("#cover .bg").style.backgroundImage = `url("${(c.b || c.l || c.s).replace(/"/g, "%22")}")`;
+    $("#cover img").src = c.l || c.s;
+    $("#cover img").onerror = () => { $("#cover img").remove(); };
+    $("#cover .line").textContent = S.title;
+    // a Play button to press (PSP, a player opened on its own): the cover makes way for it. (Over the dashboard the game
+    // starts by itself: EmulatorJS still makes its button for a moment, and presses it.)
+    if (SOUND) return;
+    const wait = setInterval(() => { if (document.querySelector(".ejs_start_button")) { clearInterval(wait); hideCover(); } }, 200);
+    setTimeout(() => clearInterval(wait), 10 * 60 * 1000);
+  }
+  function hideCover() {
+    const c = $("#cover");
+    if (!c || c.classList.contains("out")) return;
+    c.classList.add("out");
+    setTimeout(() => c.remove(), 600);
+  }
+
+
+
+  // ---- phones: which phone, and whether it's already a Home Screen app ----
+  const UA = navigator.userAgent || "";
+  const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ANDROID = /Android/i.test(UA);
+  const PHONE = (IOS || ANDROID) && matchMedia("(pointer: coarse)").matches;
+  let STANDALONE = false;
+  try { STANDALONE = navigator.standalone === true || window.top.navigator.standalone === true || window.top.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches
+                     || window.top.document.documentElement.classList.contains("app"); } catch (e) { /* (same site: never) */ }
+  const TOUCH_SYSTEMS = new Set(["gb", "gbc", "gba", "n64", "nds", "ps1"]);   // the consoles with a touch layout so far
+  let TOUCH = false;
+  const root = document.documentElement;
+
+  // ---- the touch buttons: every finger on its own; the D-pad reads the thumb's angle (diagonals, rolling between) ----
+  // (the emulator's own numbering, as its N64 controls have it: A, B and Z on RetroArch's B, Y and L2; the C buttons are
+  // the right stick, pushed all the way)
+  const PADS = {
+    gb: { B: 0, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, L: 10, R: 11 },
+    n64: { A: 0, B: 1, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, L: 10, R: 11, Z: 12, CRIGHT: 20, CLEFT: 21, CDOWN: 22, CUP: 23 },
+    nds: { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 },
+    ps1: { CROSS: 0, SQUARE: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, CIRCLE: 8, TRIANGLE: 9, L1: 10, R1: 11, L2: 12, R2: 13 }
+  };
+  let PAD = PADS.gb, ANALOG = false;   // (ANALOG: the console has a real stick; a stick elsewhere is the D-pad)
+  const STICK_FULL = 0x7fff;
+  const press = (gm, n, on) => gm.simulateInput(0, PAD[n], on ? (PAD[n] >= 16 ? STICK_FULL : 1) : 0);
+  const fingers = new Map();   // pointer -> {dpad: true}, {btn: name} or {stick: "L" | "C" | "D", vec: [x, y]}
+  let held = new Set(), heldAxes = [0, 0, 0, 0, 0, 0, 0, 0];
+  // a thumbstick: the thumb's place from its centre, out to its edge = all the way (-1..1 each way). "L" is the analog
+  // stick (how far counts; "R" the right one, a PlayStation's), "C" the C buttons (pushed past halfway: pressed, two at once on a diagonal), "D" a stick
+  // that's the D-pad (a GBA skin's: eight ways, as the D-pad reads them)
+  function stickAt(f, x, y) {
+    let dx = (x - f.cx) / f.R, dy = (y - f.cy) / f.R;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    f.vec = [dx, dy];
+    if (f.stick === "C") f.dirs = [dx > .5 && "CRIGHT", dx < -.5 && "CLEFT", dy > .5 && "CDOWN", dy < -.5 && "CUP"].filter(Boolean);
+    else if (f.stick === "D") {
+      if (len < .3) { f.dirs = []; return; }
+      const s = Math.floor(((Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5) % 360) / 45);
+      f.dirs = [["RIGHT"], ["RIGHT", "DOWN"], ["DOWN"], ["DOWN", "LEFT"], ["LEFT"], ["LEFT", "UP"], ["UP"], ["UP", "RIGHT"]][s];
+    } else f.dirs = [];
+  }
+  function dirsFor(el, x, y) {
+    const r = el.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < r.width * .14) return [];
+    const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5) % 360, s = Math.floor(a / 45);   // 0 right, 2 down, 4 left, 6 up
+    return [["RIGHT"], ["RIGHT", "DOWN"], ["DOWN"], ["DOWN", "LEFT"], ["LEFT"], ["LEFT", "UP"], ["UP"], ["UP", "RIGHT"]][s];
+  }
+  function btnAt(x, y) {
+    for (const el of document.elementsFromPoint(x, y)) { const b = el.closest && el.closest("#touch [data-btn]"); if (b && b.dataset.btn !== "DPAD") return b.dataset.btn; }
+    return null;
+  }
+  let ffHeldBySkin = false, ffPress = null;
+  function applyHeld() {
+    const now = new Set();
+    for (const f of fingers.values()) (f.dirs || (f.btn ? f.btn.split("+") : [])).forEach(n => now.add(n));
+    const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+    for (const n of now) if (!held.has(n)) {
+      if (n in PAD) { if (gm) press(gm, n, true); }
+      else if (n === "FFTOGGLE") setFF(!ffOn());
+      else if (n === "FF") { ffPress = { at: Date.now(), was: ffOn() }; if (!ffPress.was) setFF(true); }
+      else if (n === "FFHOLD" && !ffOn()) { ffHeldBySkin = true; setFF(true); }
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* none */ }
+    }
+    for (const n of held) if (!now.has(n)) {
+      if (n in PAD) { if (gm) press(gm, n, false); }
+      else if (n === "FFHOLD" && ffHeldBySkin) { ffHeldBySkin = false; setFF(false); }
+      else if (n === "FF" && ffPress) {   // (a tap: on stays on, or off; held a while: back to how it was)
+        const tap = Date.now() - ffPress.at < 350;
+        setFF(tap ? !ffPress.was : ffPress.was);
+        if (tap) note(ffOn() ? `Fast forward · ${ffLabel(ffRatio())}` : "Normal speed");
+        ffPress = null;
+      }
+    }
+    held = now;
+    // the analog sticks: how far each way (right, left, down, up; the left stick, then the right), sent as they change
+    const axes = [0, 0, 0, 0, 0, 0, 0, 0];
+    for (const f of fingers.values()) if ((f.stick === "L" || f.stick === "R") && f.vec) {
+      const [x, y] = f.vec, o = f.stick === "R" ? 4 : 0;
+      axes[o + (x > 0 ? 0 : 1)] = Math.round(Math.abs(x) * STICK_FULL);
+      axes[o + (y > 0 ? 2 : 3)] = Math.round(Math.abs(y) * STICK_FULL);
+    }
+    if (gm) { axes.forEach((v, i) => { if (v !== heldAxes[i]) gm.simulateInput(0, 16 + i, v); }); heldAxes = axes; }
+    // each stick's knob where the thumb has it (springing back to the middle when let go)
+    document.querySelectorAll("#touch [data-stick]").forEach(el => {
+      let f = null;
+      for (const g of fingers.values()) if (g.el === el) f = g;
+      const k = el.querySelector(".knob"), t = +el.dataset.travel || el.offsetWidth * .27;
+      el.classList.toggle("held", !!f);
+      if (k) k.style.transform = f && f.vec ? `translate(${(f.vec[0] * t).toFixed(1)}px, ${(f.vec[1] * t).toFixed(1)}px)` : "";
+    });
+    const dirs = ["UP", "DOWN", "LEFT", "RIGHT"].filter(d => now.has(d));
+    document.querySelectorAll("#touch [data-btn]").forEach(el => {
+      el.classList.toggle("down", el.dataset.btn === "DPAD" ? dirs.length > 0 : el.dataset.btn.split("+").every(n => now.has(n)));
+      if (el.dataset.btn !== "DPAD") return;
+      for (const d of ["up", "down", "left", "right"]) el.classList.toggle(d + "-on", now.has(d.toUpperCase()));
+      el.style.setProperty("--rx", (now.has("UP") ? 12 : now.has("DOWN") ? -12 : 0) + "deg");   // (it tips toward the press)
+      el.style.setProperty("--ry", (now.has("RIGHT") ? 12 : now.has("LEFT") ? -12 : 0) + "deg");
+    });
+  }
+  function fingerAt(e, f) {
+    if (f.stick) stickAt(f, e.clientX, e.clientY);
+    else if (f.dpad) f.dirs = dirsFor(f.el, e.clientX, e.clientY);
+    else f.btn = btnAt(e.clientX, e.clientY);   // (sliding from B onto A presses A)
+  }
+  function touchSetup() {
+    const pad = $("#touch");
+    pad.addEventListener("pointerdown", e => {
+      const el = e.target.closest("[data-btn], [data-menu], [data-stick]");
+      if (!el) return;
+      e.preventDefault();
+      if (el.dataset.menu) return openSheet();
+      try { pad.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+      let f = el.dataset.btn === "DPAD" ? { dpad: true, el } : {};
+      if (el.dataset.stick) {   // (its middle and reach: where it's drawn, not where the thumb landed)
+        const r = (el.querySelector(".gate") || el).getBoundingClientRect(), kind = el.dataset.stick;
+        f = { stick: (kind === "L" || kind === "R") && !ANALOG ? "D" : kind, el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: Math.max(8, r.width / 2) };
+      }
+      fingerAt(e, f);
+      fingers.set(e.pointerId, f);
+      applyHeld();
+    });
+    // a thumb is followed, and let go, wherever it is on the screen: on an iPhone a thumb that slid off the controls (onto
+    // the game's picture) was lifted there unseen, and the stick stayed pushed until the Menu was opened
+    addEventListener("pointermove", e => { const f = fingers.get(e.pointerId); if (!f) return; e.preventDefault(); fingerAt(e, f); applyHeld(); }, true);
+    const lift = e => { if (fingers.delete(e.pointerId)) applyHeld(); };
+    addEventListener("pointerup", lift, true); addEventListener("pointercancel", lift, true); pad.addEventListener("lostpointercapture", lift);
+    const letGo = () => { if (fingers.size) { fingers.clear(); applyHeld(); } };
+    // (and if a lift is never told at all: no finger on the glass means nothing is held)
+    for (const ev of ["touchend", "touchcancel"]) document.addEventListener(ev, e => { if (!e.touches.length) letGo(); }, true);
+    addEventListener("blur", letGo);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+    // (a press-and-hold, a double tap or a pinch never zooms or selects anything while playing)
+    for (const ev of ["gesturestart", "dblclick", "contextmenu"]) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+    // iOS's magnifier (the loupe) still comes up on a press-and-hold with nothing to select: the touch itself is
+    // cancelled on the on-screen buttons, which work from pointer events (they still come). Only there: the game's own
+    // screen is left as it is (a DS's touch screen is played by touching it)
+    pad.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
+    // a controller in use: the touch buttons step aside; touching the screen brings them back
+    setInterval(() => {
+      if (root.classList.contains("padmode")) return;
+      for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.buttons.some(b => b.pressed)) { root.classList.add("padmode"); note("Controller in use: on-screen buttons hidden. Touch the screen to bring them back."); return; }
+    }, 300);
+    document.addEventListener("pointerdown", e => { if (e.pointerType === "touch" && root.classList.contains("padmode")) root.classList.remove("padmode"); }, true);
+    for (const ev of ["touchend", "pointerup", "click"]) document.addEventListener(ev, soundBack, true);
+  }
+
+
+  // ---- a skin the person added (Delta's .deltaskin): drawn where its info.json says, for the way the phone is held ----
+  // (no skin, or none for this orientation: Retro Cloud's own face)
+  const SKIN_INPUT = { a: "A", b: "B", x: "X", y: "Y", z: "Z", triangle: "TRIANGLE", circle: "CIRCLE", cross: "CROSS", square: "SQUARE",
+                       l1: "L1", l2: "L2", r1: "R1", r2: "R2", start: "START", select: "SELECT", l: "L", r: "R", menu: "MENU", fastForward: "FFHOLD", toggleFastForward: "FFTOGGLE" };
+  const SKIN_STICK_TRAVEL = .3;   // how far a skin's stick picture moves, pushed all the way (of its spot's width)
+  let BUILTIN = null, skinKey = "";
+  // Retro Cloud's own skin, for a console whose face is drawn as a skin (the PlayStation: two sticks, four shoulder
+  // buttons): in the dashboard's files (static/skins/<console>), worn when the person hasn't picked one of theirs
+  const OWN_SKINS = { ps1: "/skins/ps1/" };
+  let ownSkin = null;
+  async function loadOwnSkin(system) {
+    const base = OWN_SKINS[system];
+    if (!base) return;
+    try { const info = await (await fetch(base + "info.json", { cache: "no-cache" })).json(); ownSkin = { id: "rc-" + system, name: "Retro Cloud", info, base }; }
+    catch (e) { ownSkin = null; }   // (not fetched: the plain face)
+  }
+  const skinUrl = (sk, name) => (sk.base || `/api/play/skin/${sk.id}/`) + encodeURIComponent(name);
+  const SKIN_AR = {};   // a skin's artwork -> its real width / height
+  function skinOrient(info, land) {
+    const reps = (info && info.representations) || {}, dev = reps.iphone || reps.ipad || Object.values(reps)[0] || {};
+    for (const mode of [dev.edgeToEdge, dev.standard, ...Object.values(dev)]) {
+      const o = mode && mode[land ? "landscape" : "portrait"];
+      if (o && Array.isArray(o.items) && o.mappingSize && o.assets) return o;
+    }
+    return null;
+  }
+  function builtIn() {
+    const pad = $("#touch");
+    if (BUILTIN !== null && pad.dataset.skin) { pad.innerHTML = BUILTIN; delete pad.dataset.skin; }
+    root.classList.remove("skinned", "skin-over");
+    $("#stage").removeAttribute("style");
+  }
+  let pdfjs = null;
+  async function pdfToCanvas(url, w, h) {   // a skin drawn as a PDF (most of Delta's): pdf.js, kept on the hub
+    if (!pdfjs) pdfjs = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/vendor/pdfjs/3.11.174/pdf.min.js"; s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/3.11.174/pdf.worker.min.js"; ok(window.pdfjsLib); }; s.onerror = no; document.head.appendChild(s); });
+    const lib = await pdfjs, doc = await lib.getDocument(url).promise, page = await doc.getPage(1);
+    const vp1 = page.getViewport({ scale: 1 }), k = Math.min(4, (w * (devicePixelRatio || 1)) / vp1.width), vp = page.getViewport({ scale: k });
+    const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    await page.render({ canvasContext: cv.getContext("2d"), viewport: vp, background: "rgba(0,0,0,0)" }).promise;   // (pdf.js paints a white page otherwise: a grey haze over the game sideways)
+    return cv;
+  }
+  function drawSkin() {
+    if (!TOUCH) return;
+    const pad = $("#touch");
+    if (BUILTIN === null) BUILTIN = pad.innerHTML;
+    const sk = (S && S.skin) || ownSkin, land = innerWidth > innerHeight, o = sk ? skinOrient(sk.info, land) : null;
+    if (!o) { builtIn(); fingers.clear(); applyHeld(); return; }
+    const W = innerWidth, H = innerHeight, ms = o.mappingSize, a = o.assets, name = a.resizable || a.large || a.medium || a.small;
+    // the artwork keeps its own shape (a skin's map can be off: Zelda's upright art is 1.17:1, its map 4:3, which
+    // squashed the art and put the buttons off their pictures); the buttons are mapped onto it as Delta does
+    const ar = SKIN_AR[sk.id + "|" + name] || ms.width / ms.height;
+    const bw = Math.min(W, H * ar), bh = bw / ar, sx = bw / ms.width, sy = bh / ms.height;
+    const ox = (W - bw) / 2, oy = H - bh;   // the art at the bottom (as Delta has it), centred
+    const key = [sk.id, land, W, H, ar.toFixed(4)].join("|");
+    if (key === skinKey && pad.dataset.skin) return;
+    skinKey = key;
+    const px = f => ({ x: ox + (f.x || 0) * sx, y: oy + (f.y || 0) * sy, w: (f.width || 0) * sx, h: (f.height || 0) * sy });
+    const box = r => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    let html = `<div class="skin-art" style="${box(px({ x: 0, y: 0, width: ms.width, height: ms.height }))}"></div>`;
+    const sticks = [];
+    for (const it of o.items) {
+      const inp = it.inputs, f = it.frame;
+      if (!f || !inp) continue;
+      // (the room around a button the skin gives it; none given: a little, so a press just off the picture still counts)
+      const given = o.extendedEdges || it.extendedEdges, e = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, o.extendedEdges || {}, it.extendedEdges || {});
+      const E = given ? { l: e.left * sx, r: e.right * sx, t: e.top * sy, b: e.bottom * sy } : { l: 10, r: 10, t: 10, b: 10 };
+      const r = px(f), z = { x: r.x - E.l, y: r.y - E.t, w: r.w + E.l + E.r, h: r.h + E.t + E.b };
+      const g = `left:${E.l}px;top:${E.t}px;width:${r.w}px;height:${r.h}px`;
+      const ts = it.thumbstick;
+      if (ts && typeof ts.name === "string" && !Array.isArray(inp)) {   // a thumbstick: its picture in the middle of its spot
+        const v = Object.values(inp), kind = v.some(n => /^analogStick/.test(n)) ? "L" : v.some(n => /^rightAnalogStick/.test(n)) ? "R"
+          : v.some(n => /^c(Up|Down|Left|Right)$/.test(n)) ? "C" : "D";
+        const kw = (ts.width || f.width) * sx, kh = (ts.height || f.height) * sy;
+        sticks.push(ts.name);
+        html += `<div class="sz stick" data-stick="${kind}" data-travel="${(r.w * SKIN_STICK_TRAVEL).toFixed(1)}" style="${box(z)}"><i class="gate" style="${g}"></i>`
+              + `<div class="knob" data-pic="${sticks.length - 1}" style="left:${E.l + r.w / 2 - kw / 2}px;top:${E.t + r.h / 2 - kh / 2}px;width:${kw}px;height:${kh}px"></div></div>`;
+        continue;
+      }
+      const dirs = Array.isArray(inp) ? inp : Object.keys(inp);
+      const isPad = ["up", "down", "left", "right"].every(d => dirs.includes(d));
+      const names = isPad ? ["DPAD"] : (Array.isArray(inp) ? inp : Object.values(inp)).map(n => SKIN_INPUT[n]).filter(Boolean);
+      const btn = names.includes("MENU") ? "MENU" : names.join("+");   // ("A+B": a spot between them that presses both)
+      if (!btn) continue;   // (quick save, a screenshot...: not here)
+      const glows = isPad
+        ? ["u", "d", "l", "r"].map(d => { const q = { u: [1, 0], d: [1, 2], l: [0, 1], r: [2, 1] }[d]; return `<i class="${d}" style="left:${E.l + q[0] * r.w / 3}px;top:${E.t + q[1] * r.h / 3}px;width:${r.w / 3}px;height:${r.h / 3}px"></i>`; }).join("")
+        : `<i class="all" style="${g}"></i>`;
+      html += `<div class="sz" ${btn === "MENU" ? 'data-menu="1"' : `data-btn="${btn}"`} style="${box(z)}">${glows}</div>`;
+    }
+    if (!/data-btn="[^"]*FF/.test(html)) html += `<div class="sz ffchip" data-btn="FF" aria-label="Fast forward"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6.5v11l8-5.5zM12 6.5v11l8-5.5z"/></svg></div>`;
+    pad.innerHTML = html;
+    pad.dataset.skin = sk.id;
+    drawFF();
+    root.classList.add("skinned");
+    root.classList.toggle("skin-over", !!o.translucent);
+    // the game's screen: where the skin says, else the top (upright) or all of it (sideways)
+    const sf = (o.screens && o.screens[0] && (o.screens[0].outputFrame || o.screens[0].inputFrame)) || o.gameScreenFrame;
+    const gar = parseFloat(getComputedStyle(root).getPropertyValue("--ar")) || .9;
+    let g = sf ? px(sf) : land ? { x: 0, y: 0, w: W, h: H } : null;
+    if (!g) { const h = Math.min(W * gar, Math.max(oy, H * .4)); g = { x: 0, y: Math.max(0, (oy - h) / 2), w: W, h }; }
+    $("#stage").style.cssText = `left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px`;
+    // the artwork: a picture as it is, or a PDF drawn at this phone's sharpness
+    const url = skinUrl(sk, name), art = pad.querySelector(".skin-art"), arKey = sk.id + "|" + name;
+    const shaped = (w, h) => {   // the artwork's real shape known: laid out again if the skin's map said otherwise
+      const real = w / h;
+      if (w && h && Math.abs(real - ar) / ar > .01 && !SKIN_AR[arKey]) { SKIN_AR[arKey] = real; skinKey = ""; drawSkin(); applyLayout(); return false; }
+      return true;
+    };
+    if (/\.pdf$/i.test(name)) pdfToCanvas(url, bw, bh).then(cv => { if (pad.dataset.skin === sk.id && art.isConnected && shaped(cv.width, cv.height)) art.appendChild(cv); }, () => note("This skin's artwork couldn't be drawn"));
+    else { const im = new Image(); im.alt = ""; im.onload = () => shaped(im.naturalWidth, im.naturalHeight); im.src = url; art.appendChild(im); }
+    pad.querySelectorAll(".sz.stick .knob").forEach(k => {   // the sticks' own pictures
+      const pic = sticks[+k.dataset.pic], u = skinUrl(sk, pic);
+      if (/\.pdf$/i.test(pic)) pdfToCanvas(u, k.offsetWidth, k.offsetHeight).then(cv => { if (k.isConnected) k.appendChild(cv); }, () => {});
+      else { const im = new Image(); im.alt = ""; im.src = u; k.appendChild(im); }
+    });
+    fingers.clear(); applyHeld();
+  }
+  let skinTimer = null;
+  addEventListener("resize", () => { clearTimeout(skinTimer); skinTimer = setTimeout(() => { drawSkin(); applyLayout(); dsScreens(); }, 120); });
+
+  // ---- the Menu's Skin choice: Retro Cloud's own, or one the person added (a .deltaskin from Delta) ----
+  let skinAdmin = false;
+  async function skinsCall(body) {
+    const r = await post("/api/play/skins", Object.assign({ token: S.token }, body));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || "That didn't work");
+    skinAdmin = !!j.admin;
+    return j;
+  }
+  function drawSkins(list, msg) {
+    const cur = S.skin ? S.skin.id : "";
+    $("#s-skin-v").textContent = S.skin ? S.skin.name : "Retro Cloud";
+    const rows = [`<button type="button" class="skinrow ${cur ? "" : "on"}" data-skin=""><b>Retro Cloud</b>${cur ? "" : "✓"}</button>`]
+      .concat(list.map(k => `<div class="skinrow ${k.id === cur ? "on" : ""}" data-skin="${k.id}" role="button" tabindex="0"><b></b>${k.id === cur ? "✓" : ""}${k.removable === false ? "" : `<button type="button" class="x" data-unskin="${k.id}">Remove</button>`}</div>`));
+    rows.push(`<label class="skinrow add" for="s-skinfile">Add a skin file (.deltaskin)</label>`);
+    $("#s-skins").innerHTML = rows.join("") + `<div class="skinmsg"></div>`;
+    list.forEach(k => { const b = $(`#s-skins [data-skin="${k.id}"] b`); if (b) b.textContent = k.name; });
+    $("#s-skins .skinmsg").textContent = msg || (skinAdmin ? "Skins you add are everyone's: every player gets them, and the one you wear is what they wear until they pick their own."
+      : "Skins from the Delta emulator: a Game Boy Color skin also dresses Game Boy games.");
+  }
+  async function openSkins() {
+    const box = $("#s-skins");
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false;
+    try { const j = await skinsCall({}); drawSkins(j.skins); } catch (e) { drawSkins([], e.message); }
+  }
+  async function pickSkin(id) {
+    try { const j = await skinsCall({ choose: id }); S.skin = j.skin; skinKey = ""; drawSkins(j.skins); drawSkin(); }
+    catch (e) { $("#s-skins .skinmsg").textContent = e.message; }
+  }
+  $("#s-skin").onclick = openSkins;
+  $("#s-skins").addEventListener("click", async e => {
+    const un = e.target.closest("[data-unskin]");
+    if (un) { e.stopPropagation(); try { const j = await skinsCall({ remove: un.dataset.unskin }); S.skin = j.skin; skinKey = ""; drawSkins(j.skins); drawSkin(); } catch (err) { $("#s-skins .skinmsg").textContent = err.message; } return; }
+    const row = e.target.closest("[data-skin]");
+    if (row) pickSkin(row.dataset.skin);
+  });
+  $("#s-skinfile").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    $("#s-skins .skinmsg").textContent = "Adding " + f.name + "…";
+    try {
+      const r = await fetch("/api/play/skin-add", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-RetroCloud": "1" }, body: f });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || "That skin couldn't be added");
+      const fam = ["gba", "n64", "nds"].includes(S.system) ? S.system : "gbc";
+      const shared = j.shared ? " Every player has it too." : "";
+      if (j.system !== fam) { const l = await skinsCall({}); drawSkins(l.skins, `Added "${j.name}": it's for the ${{ gba: "GBA", n64: "Nintendo 64", nds: "Nintendo DS" }[j.system] || "Game Boy Color"}, so it shows when you play one of those.${shared}`); return; }
+      await pickSkin(j.id);
+      $("#s-skins .skinmsg").textContent = `Added "${j.name}".${shared}`;
+    } catch (err) { $("#s-skins .skinmsg").textContent = err.message; }
+  });
+
+
+  // ---- moving the buttons (Menu > Move buttons, sideways only): drag each one where your thumbs are. Kept with the
+  // person's settings (so every phone they play on has them there). Upright, the console's face stays as it is. With a
+  // skin, only the fast forward button moves: the skin's own buttons are where its artwork draws them. ----
+  const MOVABLE = "#t-dpad, #t-a, #t-b, #t-x, #t-y, #t-z, #t-stick, #t-cstick, #t-l, #t-r, #t-select, #t-start, #t-menu, #t-ff, .sz.ffchip";
+  const orientKey = () => (innerWidth > innerHeight ? "land" : "port");
+  const moveId = el => el.id || (el.classList.contains("ffchip") ? "ffchip" : "");
+  function applyLayout() {
+    if (!TOUCH) return;
+    const lay = orientKey() === "land" ? ((touchPrefs.layout || {}).land || {}) : {}, pr = $("#touch").getBoundingClientRect();
+    document.querySelectorAll(MOVABLE).forEach(el => {
+      const p = lay[moveId(el)];
+      for (const k of ["left", "top", "right", "bottom"]) el.style.removeProperty(k);
+      if (!p || !pr.width) return;
+      el.style.left = Math.round(p[0] * pr.width - el.offsetWidth / 2) + "px";
+      el.style.top = Math.round(p[1] * pr.height - el.offsetHeight / 2) + "px";
+      el.style.right = el.style.bottom = "auto";
+    });
+  }
+  let editPaused = false, drag = null;
+  function startMoving() {
+    if (orientKey() !== "land") return;
+    root.classList.remove("sheet");
+    const emu = window.EJS_emulator;
+    editPaused = sheetPaused || !!(emu && emu.started && !emu.paused && (emu.pause(), true));
+    sheetPaused = false;
+    fingers.clear(); applyHeld();
+    root.classList.add("editing");
+  }
+  function doneMoving() {
+    root.classList.remove("editing");
+    if (window.EJS_emulator && window.EJS_emulator.saveSettings) window.EJS_emulator.saveSettings();   // (kept with the settings)
+    if (editPaused && window.EJS_emulator) window.EJS_emulator.play();
+    editPaused = false;
+    note("Buttons kept where you put them");
+  }
+  $("#eDone").onclick = doneMoving;
+  $("#eReset").onclick = () => { if (touchPrefs.layout) delete touchPrefs.layout[orientKey()]; applyLayout(); note("Buttons back where they started"); };
+  addEventListener("pointerdown", e => {   // (while moving, a press moves the button instead of pressing it)
+    if (!root.classList.contains("editing")) return;
+    const el = e.target.closest && e.target.closest(MOVABLE);
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    drag = { el, id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    el.classList.add("moving");
+  }, true);
+  addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault(); e.stopPropagation();
+    const pr = $("#touch").getBoundingClientRect(), el = drag.el;
+    const x = Math.max(0, Math.min(pr.width - el.offsetWidth, e.clientX - pr.left - drag.dx)), y = Math.max(0, Math.min(pr.height - el.offsetHeight, e.clientY - pr.top - drag.dy));
+    el.style.left = x + "px"; el.style.top = y + "px"; el.style.right = el.style.bottom = "auto";
+  }, true);
+  const dropIt = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.stopPropagation();
+    const pr = $("#touch").getBoundingClientRect(), r = drag.el.getBoundingClientRect(), o = orientKey();
+    touchPrefs.layout = touchPrefs.layout || {};
+    touchPrefs.layout[o] = Object.assign({}, touchPrefs.layout[o], { [moveId(drag.el)]: [+(((r.left + r.width / 2) - pr.left) / pr.width).toFixed(4), +(((r.top + r.height / 2) - pr.top) / pr.height).toFixed(4)] });
+    drag.el.classList.remove("moving");
+    drag = null;
+  };
+  addEventListener("pointerup", dropIt, true); addEventListener("pointercancel", dropIt, true);
+  addEventListener("resize", () => { if (root.classList.contains("editing") && orientKey() !== "land") doneMoving(); });   // (turned upright: done)
+
+  // ---- the Menu (phones): the game pauses while it's open ----
+  let sheetPaused = false;
+  function drawSheet() {
+    const emu = window.EJS_emulator || {};
+    $("#s-ff-v").textContent = emu.isFastForward ? `On · ${ffLabel(ffRatio())}` : `Off · ${ffLabel(ffRatio())}`;
+    $("#s-sound-v").textContent = emu.muted || emu.volume === 0 ? "Off" : "On";
+    $("#s-keep-v").textContent = keep ? "Yes" : "No: cleared when you close it";
+    drawClear();
+    $("#s-full").hidden = !PHONE || STANDALONE;
+    $("#s-move").hidden = orientKey() !== "land";
+    $("#s-dsl").hidden = !(S && S.system === "nds" && PHONE);
+    $("#s-dsl-v").textContent = touchPrefs.dsSide ? "Side by side" : "One above the other";
+    $("#s-full-v").textContent = canFull() ? (document.fullscreenElement ? "On · tap to leave" : "Tap to go") : "How";
+    $("#s-howfull").hidden = true;
+    $("#s-skin-v").textContent = S && S.skin ? S.skin.name : "Retro Cloud";
+    $("#s-skins").hidden = true;
+    $("#s-opacity").value = String(touchPrefs.opacity);
+    $("#s-save").className = "row " + ($("#pill").classList.contains("ok") ? "ok" : $("#pill").classList.contains("warn") || $("#pill").classList.contains("bad") ? "warn" : "");
+  }
+  function openSheet() {
+    const emu = window.EJS_emulator;
+    if (emu && emu.started && !emu.paused) { emu.pause(); sheetPaused = true; }
+    fingers.clear(); applyHeld();
+    drawSheet();
+    root.classList.add("sheet");
+  }
+  function closeSheet() {
+    root.classList.remove("sheet");
+    if (sheetPaused && window.EJS_emulator) window.EJS_emulator.play();
+    sheetPaused = false;
+  }
+  $("#scrim").onclick = () => { if (root.classList.contains("tip")) closeTip(); else closeSheet(); };
+  $("#s-resume").onclick = closeSheet;
+  $("#s-move").onclick = () => startMoving();
+  $("#s-dsl").onclick = () => {
+    touchPrefs.dsSide = !touchPrefs.dsSide;
+    $("#s-dsl-v").textContent = touchPrefs.dsSide ? "Side by side" : "One above the other";
+    dsScreens();
+    if (window.EJS_emulator && window.EJS_emulator.saveSettings) window.EJS_emulator.saveSettings();   // (kept with the settings)
+    note(touchPrefs.dsSide ? (orientKey() === "land" ? "DS screens side by side" : "DS screens side by side when you turn the phone sideways") : "DS screens one above the other");
+  };
+  // (the game's save goes first, then the test page opens in the same window: a Home Screen app has no address bar)
+  $("#s-padtest").onclick = async () => { closeSheet(); try { if (window.rcFlush) await window.rcFlush(); } catch (e) { /* on to the test */ } (window.top || window).location.href = "/pad.html"; };
+  // Menu > Send a report: how the game is doing (running or not, its files, the phone, what the emulator said) goes to the
+  // hub's log, for a game that won't start or shows nothing on a phone (whose browser shows its console to nobody)
+  $("#s-report").onclick = async () => {
+    const v = $("#s-report-v");
+    v.textContent = "Sending…";
+    const emu = window.EJS_emulator || {}, gm = emu.gameManager, r = { at: new Date().toISOString() };
+    try {
+      r.phone = { ua: navigator.userAgent, memoryGB: navigator.deviceMemory || null, dpr: devicePixelRatio, screen: [innerWidth, innerHeight], standalone: STANDALONE };
+      r.game = { system: S && S.system, core: S && S.core, rom: S && S.rom && { name: S.rom.name, size: S.rom.size }, keep, skin: (S && S.skin && S.skin.id) || (ownSkin && ownSkin.id) || null };
+      r.emulator = { started: !!emu.started, paused: !!emu.paused, fileName: emu.fileName || null, text: emu.textElem ? emu.textElem.innerText : null, sound: SOUND ? SOUND.state : "the emulator's own" };
+      const frame = () => { try { return gm && gm.getFrameNum ? gm.getFrameNum() : null; } catch (e) { return "?"; } };
+      r.emulator.frames = [frame()];
+      await new Promise(ok => setTimeout(ok, 2000));
+      r.emulator.frames.push(frame());   // (two seconds apart: still running, or stopped)
+      try { const c = document.querySelector("#game canvas"); r.emulator.canvas = c && [c.width, c.height, c.clientWidth, c.clientHeight]; } catch (e) { /* none */ }
+      try { r.files = gm.FS.readdir("/").filter(n => n !== "." && n !== "..").map(n => { const st = gm.FS.stat("/" + n); return [n, gm.FS.isDir(st.mode) ? "dir" : st.size]; }); } catch (e) { r.files = String(e); }
+      try { if (performance.memory) r.memory = { used: performance.memory.usedJSHeapSize, limit: performance.memory.jsHeapSizeLimit }; } catch (e) { /* not here */ }
+      try { const e = await navigator.storage.estimate(); r.storage = { usage: e.usage, quota: e.quota }; } catch (e) { /* not here */ }
+      try {   // the core's settings it runs with (a DS: its touch mode and screen layout)
+        const all = Object.assign({}, emu.settings || {}, emu.allSettings || {});
+        r.coreOptions = Object.fromEntries(Object.entries(all).filter(([k]) => /touch|layout|screen|pad|analog/i.test(k)).slice(0, 12));
+        for (const k of ["melonds_touch_mode", "melonds_screen_layout"]) if (!(k in r.coreOptions)) { const v = emu.getSettingValue ? emu.getSettingValue(k) : null; if (v) r.coreOptions[k] = v; }
+      } catch (e) { r.coreOptions = String(e); }
+      try { r.kept = window.caches ? (await (await caches.open("rc-games")).keys()).map(k => k.url.split("/").pop()) : null; } catch (e) { r.kept = String(e); }
+    } catch (e) { r.problem = String(e); }
+    r.log = LOG.slice(-200);
+    try {
+      const res = await post("/api/play/report", { token: S.token, report: r });
+      v.textContent = res.ok ? "Sent: thanks" : "Didn't send: try again";
+    } catch (e) { v.textContent = "Didn't send: try again"; }
+  };
+  $("#s-ff").onclick = () => { setFF(!ffOn()); drawSheet(); };
+  $("#s-sound").onclick = () => { $("#mute").click(); drawSheet(); };
+  $("#s-keep").onclick = () => { $("#keep").click(); drawSheet(); };
+  // Clear kept games: every game, emulator and BIOS this browser keeps for the player goes (each downloads again the
+  // next time it's played). Saves, save states, settings and a save not yet sent all stay, and the game that's open
+  // carries on (it runs from memory). The stores are emptied rather than deleted: a delete waits while one is open.
+  const KEPT_DBS = [["EmulatorJS-roms", "rom"], ["EmulatorJS-core", "core"], ["EmulatorJS-bios", "bios"]];
+  const keptSize = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
+  let clearArmed = false;
+  async function drawClear(text) {
+    const v = $("#s-clear-v");
+    if (text) { v.textContent = text; return; }
+    clearArmed = false;
+    v.textContent = "Downloads again when played";
+    try { const e = await navigator.storage.estimate(); if (e && e.usage) v.textContent = `About ${keptSize(e.usage)} on this phone`; } catch (e) { /* no estimate here */ }
+  }
+  function emptyStore(name, store) {
+    return new Promise(done => {
+      let rq;
+      try { rq = indexedDB.open(name, 1); } catch (e) { return done(); }
+      rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains(store)) rq.result.createObjectStore(store); };
+      rq.onerror = () => done();
+      rq.onsuccess = () => {
+        const db = rq.result;
+        try { const t = db.transaction([store], "readwrite"); t.objectStore(store).clear(); t.oncomplete = t.onerror = t.onabort = () => { db.close(); done(); }; }
+        catch (e) { db.close(); done(); }
+      };
+    });
+  }
+  $("#s-clear").onclick = async () => {
+    if (!clearArmed) { clearArmed = true; drawClear("Tap again to clear"); return; }
+    clearArmed = false;
+    drawClear("Clearing…");
+    let have = null;
+    try { if (indexedDB.databases) have = new Set((await indexedDB.databases()).map(d => d.name)); } catch (e) { have = null; }
+    for (const [name, store] of KEPT_DBS) if (!have || have.has(name)) await emptyStore(name, store);
+    try { if (window.caches) await caches.delete(GAME_CACHE); } catch (e) { /* none kept */ }
+    note("Kept games cleared: each one downloads again the next time it's played", "ok");
+    drawClear();
+  };
+  // (Android: the real thing, from this tap; an iPhone's browsers can't, so the Home Screen steps open under the row)
+  const canFull = () => !IOS && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+  $("#s-full").onclick = () => {
+    if (canFull()) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(() => closeSheet(), () => note("This browser didn't allow full screen"));
+      setTimeout(drawSheet, 300);
+      return;
+    }
+    const box = $("#s-howfull");
+    if (!box.hidden) { box.hidden = true; return; }
+    box.textContent = tipText();
+    box.hidden = false;
+    box.scrollIntoView({ block: "nearest" });
+  };
+  $("#s-close").onclick = () => { root.classList.remove("sheet"); sheetPaused = false; back(); };
+  $("#s-opacity").addEventListener("input", e => { touchPrefs.opacity = parseFloat(e.target.value); root.style.setProperty("--o", String(touchPrefs.opacity)); if (window.EJS_emulator && window.EJS_emulator.saveSettings) window.EJS_emulator.saveSettings(); });
+
+  // ---- "Add to Home Screen": iPhone and Android phones only (never a computer, never once it's a Home Screen app) ----
+  const TIP_KEY = "rc.homeTip";
+  function tipText() {
+    const app = /CriOS/.test(UA) ? "Chrome" : /FxiOS/.test(UA) ? "Firefox" : /EdgiOS/.test(UA) ? "Edge" : "Safari";   // (every iPhone browser is Safari underneath)
+    return IOS
+      ? "iPhone browsers keep their address bar on screen for games. To play full screen, add Retro Cloud to your Home Screen and open it from that icon (closing it is just swiping it away). In Safari: tap the Share button at the bottom, then Add to Home Screen. In Chrome: tap the Share button at the top right, then Add to Home Screen."
+      : "Add Retro Cloud to your Home Screen (Chrome's ⋮ menu, then Add to Home screen or Install app) and open it from that icon: it plays full screen with no browser bars. Your saves go to Retro Cloud either way.";
+  }
+  function showTip() {
+    if (!PHONE || STANDALONE) return;
+    $("#tipP").textContent = tipText();
+    root.classList.add("tip");
+  }
+  function closeTip() { root.classList.remove("tip"); store.set(TIP_KEY, "1"); }
+  $("#tipOk").onclick = closeTip;
+
+  // ---- the screen stays on while you play; on iPhone the silent switch doesn't mute the game ----
+  let wake = null;
+  async function keepAwake() { try { if (navigator.wakeLock && !document.hidden) wake = await navigator.wakeLock.request("screen"); } catch (e) { wake = null; } }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && window.EJS_emulator && window.EJS_emulator.started) keepAwake(); });
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older phones */ }
+
+  // ---- saves can't reach Retro Cloud (no signal, Wi-Fi without internet, Tailscale off): a banner says so, and the
+  // save waiting in this browser goes up the moment it can ----
+  let offline = false, netTimer = null, backTimer = null;
+  const WHERE = () => (PHONE ? "this phone" : "this browser");
+  function drawNet() {
+    const n = $("#net");
+    if (offline) {
+      n.className = "show off";
+      $("#netT").textContent = unsent ? `You're offline. Your save is safe on ${WHERE()}.` : "You're offline.";
+      $("#netS").textContent = unsent ? "Connect to the internet and it uploads to Retro Cloud by itself." : `The game carries on. Saves you make stay on ${WHERE()} until you're back online.`;
+    } else if (!n.classList.contains("back")) n.className = "";
+  }
+  function markOffline() {
+    if (offline) return drawNet();
+    offline = true; clearTimeout(backTimer); drawNet();
+    clearInterval(netTimer);
+    netTimer = setInterval(() => { if (navigator.onLine !== false) alive(false); }, 8000);   // (looks again every few seconds)
+  }
+  async function markOnline() {
+    if (!offline) return;
+    offline = false; clearInterval(netTimer);
+    const waiting = unsent;
+    if (waiting && !busy) await send(waiting);
+    if (offline) return;
+    const n = $("#net");
+    n.className = "show back";
+    $("#netT").textContent = waiting && !unsent ? "Back online. Your save is on Retro Cloud." : "Back online.";
+    $("#netS").textContent = waiting && !unsent ? `Uploaded at ${time()}.` : "Saves go to Retro Cloud again.";
+    clearTimeout(backTimer); backTimer = setTimeout(() => { n.className = ""; }, 4500);
+  }
+  addEventListener("offline", markOffline);
+  addEventListener("online", () => alive(false));   // (a real answer from the hub is what counts as back)
+
+  // ---- the hub hears the game is open (the dashboard's "Playing in the browser now") ----
+  let aliveTimer = null;
+  const alive = done => { if (S && !DRY) post("/api/play/alive", { token: S.token, done: !!done }, !!done).then(r => { if (r.status < 500) markOnline(); else markOffline(); }, () => { if (!done) markOffline(); }); };
+
+  // ---- RetroAchievements: RetroArch's own achievement code, as in RetroArch ----
+  // The hub hands over cores built with it (tools/ra-cores) when the person has signed in to RetroAchievements once
+  // (Your account): RetroArch signs in as them, finds the game by its hash, and shows its own pop-ups. Its achievement
+  // host is the hub (/api/ra/web), which passes each request on with their login put in: the login never reaches this
+  // page (RetroArch holds a stand-in). Casual (softcore) only: RetroAchievements takes hardcore from approved
+  // emulators only.
+  // RetroArch's pop-ups use its own fonts (<assets>/ozone): fetched beside the core, put where it looks for them
+  const RA_FONTS = ["regular", "bold"], RA_ASSETS = "/home/web_user/retroarch/assets";
+  let raFonts = null;
+  function raFetchFonts() {
+    if (!raFonts) raFonts = Promise.all(RA_FONTS.map(n => fetch(`/ra-assets/ozone/${n}.ttf?v=db933ee`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)))
+      .then(bufs => { raFonts.got = bufs; });
+    return raFonts;
+  }
+  // A PlayStation played on a phone has a DualShock plugged in (the core's own default is the first, digital-only pad,
+  // which has no sticks): a game made for the sticks switches it to analog itself, any other plays it as the plain pad it
+  // knows (L1 + R1 + Select switches analog on and off, as the ANALOG button did)
+  function dualShock() {
+    const GM = window.EJS_GameManager;
+    if (!GM || GM.prototype.rcPad) return;
+    GM.prototype.rcPad = true;
+    const own = GM.prototype.getRetroArchCfg;
+    GM.prototype.getRetroArchCfg = function () { return own.call(this) + 'input_libretro_device_p1 = "517"\n'; };   // (RetroArch's number for a DualShock)
+  }
+  // A disc game comes from the hub as a .zip of its .cue and tracks, stored as they are (nothing packed: see send_zip).
+  // EmulatorJS's own unzipper copies the whole download into a small unzip program, unpacks it there into a second copy
+  // and hands each file back as a third: a 383 MB disc needed well over a gigabyte, more than a phone's browser gives one
+  // page, and it sat on "Unpacking the game" for good. A zip like ours is its files one after the other, so each is
+  // given to the emulator where it already is in the download (the emulator's storage keeps that same memory, no copy).
+  // Any other zip (packed, or from elsewhere) still goes to EmulatorJS's unzipper.
+  function storedZipFiles(u8) {   // -> [{name, data}] (views into u8), or null when it isn't a stored zip
+    try {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      let e = u8.length - 22;
+      while (e >= Math.max(0, u8.length - 65557) && dv.getUint32(e, true) !== 0x06054b50) e--;   // (the end record, after any comment)
+      if (e < 0 || dv.getUint32(e, true) !== 0x06054b50) return null;
+      const count = dv.getUint16(e + 10, true), out = [], dec = new TextDecoder();
+      let p = dv.getUint32(e + 16, true);
+      for (let i = 0; i < count; i++) {
+        if (dv.getUint32(p, true) !== 0x02014b50) return null;
+        const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), full = dv.getUint32(p + 24, true);
+        const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), at = dv.getUint32(p + 42, true);
+        if (method !== 0 || size !== full || size === 0xFFFFFFFF || dv.getUint32(at, true) !== 0x04034b50) return null;
+        const start = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true);
+        if (start + size > u8.length) return null;
+        out.push({ name: dec.decode(u8.subarray(p + 46, p + 46 + nl)), data: u8.subarray(start, start + size) });
+        p += 46 + nl + xl + cl;
+      }
+      return out.length ? out : null;
+    } catch (err) { return null; }
+  }
+  function storedZips() {
+    const C = window.EJS_COMPRESSION;
+    if (!C || C.prototype.rcStored) return;
+    C.prototype.rcStored = true;
+    const own = C.prototype.decompress;
+    C.prototype.decompress = function (data, msg, each) {
+      const kind = typeof each === "function" ? this.isCompressed(data.slice(0, 10)) : "?";
+      const files = kind === "zip" ? storedZipFiles(data) : null;
+      if (kind !== null && !files) return own.call(this, data, msg, each);
+      const FS = this.EJS && this.EJS.gameManager && this.EJS.gameManager.FS, write = FS && FS.writeFile;
+      if (FS) FS.writeFile = (path, d, opts) => write.call(FS, path, d, Object.assign({ canOwn: true }, opts));   // (kept where it is)
+      try {
+        if (!files) { own.call(this, data, msg, each); return Promise.resolve({ "!!notCompressedData": data }); }   // (a file as it is: EmulatorJS writes it, kept where it is)
+        for (const f of files) each(f.name, f.data);
+      } finally { if (FS) FS.writeFile = write; }
+      return Promise.resolve(Object.fromEntries(files.map(f => [f.name, true])));
+    };
+  }
+  function raSetup() {
+    const GM = window.EJS_GameManager;
+    if (!GM || GM.prototype.rcRa) return;
+    GM.prototype.rcRa = true;
+    const own = GM.prototype.getRetroArchCfg;
+    const q = v => '"' + String(v).replace(/["\\\r\n]/g, "") + '"';
+    GM.prototype.getRetroArchCfg = function () {
+      const cfg = own.call(this);
+      if (!S || !S.ra) return cfg;
+      // (not here yet, or not fetched: RetroArch's plainer built-in font)
+      RA_FONTS.forEach((n, i) => { const b = raFonts && raFonts.got && raFonts.got[i]; if (b) try { this.writeFile(`${RA_ASSETS}/ozone/${n}.ttf`, new Uint8Array(b)); } catch (e) { /* its own font */ } });
+      return cfg + [["assets_directory", q(RA_ASSETS)], ["cheevos_enable", "true"], ["cheevos_username", q(S.ra.user)], ["cheevos_token", q(S.ra.token)],
+        ["cheevos_custom_host", q(location.origin + "/api/ra/web")], ["cheevos_hardcore_mode_enable", "false"], ["cheevos_badges_enable", "true"]]
+        .map(([k, v]) => `${k} = ${v}\n`).join("");
+    };
+  }
+  // RetroArch's web requests (XMLHttpRequest) to the hub carry the header every Retro Cloud request needs (other
+  // websites can't send it); nothing else it sends is touched.
+  (function () {
+    const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) { this.rcRa = /^(https?:\/\/[^/]+)?\/api\/ra\/web\//.test(String(url)) && new URL(url, location.href).origin === location.origin; return open.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () {
+      if (this.rcRa) this.setRequestHeader("X-RetroCloud", "1");
+      return send.apply(this, arguments);
+    };
+  })();
+
+  // ---- starting ----
+  async function start() {
+    let r;
+    try { r = await fetch("/api/play/start?gid=" + encodeURIComponent(gid), { cache: "no-store" }); }
+    catch (e) { return stop("Can't reach Retro Cloud", "Check the connection and try again.", start); }
+    if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); return; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) return stop("Can't play this game here", j.error || "Something went wrong");
+    if (j.blocked && j.wait) { stop("One moment", j.blocked); pill("", "Waiting for Retro Cloud…"); setTimeout(() => { $("#stage").innerHTML = `<div id="game"></div>`; start(); }, 5000); return; }
+    if (j.blocked) return stop("Choose a save first", j.blocked);
+    if (j.threads && !window.crossOriginIsolated) return stop("This console needs the secure address", "PSP games play in the browser only from the dashboard's https:// address.");
+    S = j; base = j.base || ""; S.rtc = !!(j.system === "gb" || j.system === "gbc");
+    // a save from this browser that never reached the hub goes first; then the game starts from the hub's newest
+    const pend = DRY ? null : readPending();
+    if (pend) {
+      pill("", "Sending your last save from this browser…");
+      const save = { sig: pend.sig, rtc: pend.rtc ? unb64(pend.rtc) : null };
+      if (pend.files) { save.files = {}; for (const f of pend.files) save.files[f.rel] = unb64(f.data); } else save.bytes = unb64(pend.data);
+      base = pend.base || "";
+      const ok = await send(save);
+      if (!ok) return stop("Your last save from this browser hasn't reached Retro Cloud yet",
+                           failed === "signin" ? "It's kept safe here. Sign in to Retro Cloud again (in another tab), then try again: it's sent before the game starts."
+                           : failed.startsWith("refused:") ? `It's kept safe here. ${failed.slice(8) || "Retro Cloud didn't take it."} It's sent the next time you can play this game here.`
+                           : "It's kept safe here. Check the connection, then try again: it's sent before the game starts.", start);
+      stopped = false; unsent = null;
+      return start();   // (the hub's save may be that one now: start again from it)
+    }
+    document.title = j.title + " · Retro Cloud";
+    $("#title").textContent = j.title;
+    const hadSave = !!(j.save || (j.saveFolder && j.saveFolder.length));
+    pill("", SOUND ? (hadSave ? "Loading your latest save…" : "No save yet: a new one starts here") : (hadSave ? "Press Play: your latest save is ready" : "Press Play: no save yet, a new one starts here"),
+         hadSave && j.save && j.save.when ? "Your save from " + new Date(j.save.when).toLocaleString() : "");
+
+    Object.assign(window, {
+      EJS_player: "#game", EJS_core: j.core, EJS_gameUrl: j.rom.url, EJS_gameName: j.title, EJS_pathtodata: EJS_DATA,
+      // started by a click on its Play button: browsers only let a page play sound after a click on it, and the emulator
+      // keeps time by its sound, so a game started without one stood still on its first (white) frame
+      EJS_startOnLoaded: !!SOUND, EJS_startButtonName: "Play", EJS_alignStartButton: "center", EJS_threads: !!j.threads, EJS_color: "#9b7be0", EJS_backgroundColor: "#0e0c14", EJS_language: "en-US", EJS_disableAutoLang: true,
+      EJS_disableDatabases: !keep,   // "Not kept on this PC": the game and the emulator aren't stored in the browser at all
+      // saves only ever come from (and go to) Retro Cloud: no save states, rewind or save files from this browser
+      EJS_Buttons: { saveState: false, loadState: false, saveSavFiles: false, loadSavFiles: false, quickSave: false, quickLoad: false, exitEmulation: false, netplay: false, cheat: false },
+      EJS_defaultOptions: Object.assign({ "save-state-location": "browser", "rewindEnabled": "disabled", "save-save-interval": "0" }, dsLayout(j)),
+      EJS_onGameStart: gameStarted,
+      EJS_paths: (j.ra && j.ra.core) || j.cores || undefined   // (RetroAchievements: RetroArch's achievement code, see raSetup; else Retro Cloud's own build of a core, see RC_CORES_DIR)
+    });
+    TOUCH = PHONE && TOUCH_SYSTEMS.has(j.system);
+    if (j.system === "nds" && !dsFingers.done) { dsFingers.done = true; dsFingers(); }
+    if (TOUCH && !SOUND) {   // opened on its own (no tap from the dashboard): the emulator's Play button needs a tap
+      const wait = setInterval(() => { if (document.querySelector(".ejs_start_button")) { clearInterval(wait); loadDone("Tap Play to start"); } }, 200);
+      setTimeout(() => clearInterval(wait), 10 * 60 * 1000);
+    }
+    if (TOUCH) {
+      root.classList.add("touch", ["gba", "n64", "nds", "ps1"].includes(j.system) ? j.system : "gb");
+      root.style.setProperty("--ar", String({ gba: 160 / 240, n64: 3 / 4, nds: 384 / 256, ps1: 3 / 4 }[j.system] || 144 / 160));
+      PAD = PADS[j.system] || PADS.gb;
+      ANALOG = j.system === "n64" || j.system === "ps1";
+      await loadOwnSkin(j.system);
+      if (!touchSetup.done) { touchSetup.done = true; touchSetup(); }
+    }
+    showCover();
+    if (TOUCH) {
+      window.EJS_CacheLimit = BIG_GAME;   // (EmulatorJS keeps only the smaller games itself: see bigGame)
+      if (keep && (j.rom.size || 0) > BIG_GAME) {
+        const f = await bigGame(j.rom);
+        if (f && f.interrupted !== undefined) return stop("The download stopped", f.interrupted ? `${mb(f.interrupted)} of ${mb(f.total)} is kept on this phone: Try again carries on from there.` : "Check the connection, then try again.", start);
+        if (f) window.EJS_gameUrl = f;
+        logLine("big-game", [f ? "from the phone's storage" : "the usual way"]);
+      }
+    }
+    if (j.ra) await Promise.race([raFetchFonts(), new Promise(ok => setTimeout(ok, 8000))]);   // (cached after the first time)
+    const s = document.createElement("script");
+    s.src = EJS_DATA + "loader.js";
+    s.onerror = () => stop("The player didn't load", "Its files couldn't be fetched from the hub. Try again in a moment.", start);
+    document.body.appendChild(s);
+    const hook = setInterval(() => {
+      if (!window.EJS_emulator || !window.EJS_emulator.on) return;
+      clearInterval(hook);
+      storedZips();
+      if (S.ra) raSetup();
+      if (TOUCH && S.system === "ps1") dualShock();
+      // EmulatorJS 4.2.3 builds a disc set's Disk menu before the store that menu writes to exists: a PlayStation game
+      // on two discs failed to start ("Cannot set properties of undefined (setting 'disk')"). The store is made first.
+      if (!window.EJS_emulator.allSettings) window.EJS_emulator.allSettings = {};
+      putSettings(window.EJS_emulator);
+      // the moment EmulatorJS has opened its save storage (before the game starts): empty it, and put a PSP save folder in
+      window.EJS_emulator.on("saveDatabaseLoaded", fs => {
+        try {
+          wipe(fs, "/data/saves");
+          for (const f of S.saveFolder || []) { const p = PSP_DIR + "/" + f.rel; mkdirs(fs, p.slice(0, p.lastIndexOf("/"))); fs.writeFile(p, unb64(f.data)); }
+        } catch (e) { console.error("save storage", e); }
+      });
+      watchDownload();
+    }, 25);
+  }
+  // the first time on a PC (or after an update), the game comes down from the hub: how far, in the bar
+  function watchDownload() {
+    const size = S.rom && S.rom.size ? mb(S.rom.size) : "";
+    const look = () => {
+      const t = (document.querySelector(".ejs_loading_text") || {}).textContent || "";
+      const m = t.match(/Download Game Data\s*(\d+)%/i) || t.match(/Download Game Data\s*([\d.]+MB)/i);
+      if (m) pill("", `Downloading the game · ${m[1]}${/%$/.test(m[1]) || /^\d+$/.test(m[1]) ? "%" : ""}${size ? " of " + size : ""}`.replace("%%", "%"));
+      else if (/Decompress Game Data/i.test(t)) pill("", "Unpacking the game…");
+      else if (/Download Game Core|Download Core/i.test(t)) pill("", "Getting the emulator ready…");
+      // (phones: the loading screen's bar)
+      const pc = t.match(/(\d+(?:\.\d+)?)%/), pct = pc ? parseFloat(pc[1]) : null;
+      if (/Game Data/i.test(t) && /Download/i.test(t)) loadStep("game", pct, size);
+      else if (/Decompress/i.test(t)) loadStep("unpack", pct);
+      else if (/Core|BIOS/i.test(t) && /Download/i.test(t)) loadStep("core", pct);
+      else if (/Start/i.test(t)) loadStep("save", null);
+    };
+    const mo = new MutationObserver(() => { if (window.EJS_emulator && window.EJS_emulator.started) mo.disconnect(); else look(); });
+    mo.observe($("#game") || document.body, { subtree: true, childList: true, characterData: true });   // (the game's own area: not the bar it writes to)
+    setTimeout(() => mo.disconnect(), 30 * 60 * 1000);
+  }
+  // A DS's two screens: side by side when the window is wide enough for that to be the bigger picture (a laptop),
+  // one above the other when it's tall (a portrait screen). Only until the person picks a layout in the menu.
+  function dsLayout(j) {
+    if (j.system !== "nds") return {};
+    const kept = ((j.settings || {}).console || {}).settings || {};
+    if (kept.melonds_screen_layout || PHONE) return pinned(j);
+    const st = $("#stage"), w = st.clientWidth || innerWidth, h = st.clientHeight || innerHeight - 60;
+    const side = Math.min(w / 512, h / 192), stacked = Math.min(w / 256, h / 384);
+    return Object.assign({ melonds_screen_layout: side > stacked ? "Left/Right" : "Top/Bottom" }, pinned(j));
+  }
+  // RetroArch takes every finger on the glass from a touch on the game's picture, the first one as the stylus: a thumb
+  // holding a button (or a D-pad) became the touch, and the tap on the screen went nowhere. It's told only the fingers on
+  // the picture itself.
+  function dsFingers() {
+    for (const ev of ["touchstart", "touchmove", "touchend", "touchcancel"]) addEventListener(ev, e => {
+      const t = e.target;
+      if (t && t.tagName === "CANVAS" && t.closest && t.closest("#game")) try { Object.defineProperty(e, "touches", { value: e.targetTouches }); } catch (err) { logLine("ds-touch", ["couldn't narrow: " + err]); }
+      // (for Send a report: where a finger lands, the first few times)
+      if (ev === "touchstart" && (dsFingers.seen = (dsFingers.seen || 0) + 1) <= 6) {
+        const c = e.changedTouches && e.changedTouches[0], r = t && t.getBoundingClientRect ? t.getBoundingClientRect() : null;
+        logLine("ds-touch", [t ? t.tagName + "." + (t.className || t.id || "") : "?", c ? [Math.round(c.clientX), Math.round(c.clientY)] : "-", r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : "-", "fingers " + (e.touches ? e.touches.length : "?")]);
+      }
+    }, true);
+  }
+  // The emulator keeps time by its sound: a phone that stops the page's sound (an iPhone did, while a 383 MB PlayStation
+  // disc loaded: "Permission was denied" when it was started again) leaves the game standing still on a black screen.
+  // A phone only lets a page start sound from a tap: any tap does it, and a game that stands still says to tap.
+  function soundBack() {
+    if (SOUND && SOUND.state !== "running" && SOUND.state !== "closed") try { SOUND.resume().catch(() => {}); } catch (e) { /* as it is */ }
+  }
+  if (SOUND && SOUND.addEventListener) SOUND.addEventListener("statechange", () => logLine("sound", [SOUND.state]));
+  function stallWatch() {
+    let last = -1, still = 0;
+    setInterval(() => {
+      const emu = window.EJS_emulator, gm = emu && emu.gameManager;
+      if (!gm || !emu.started || emu.paused || document.hidden || root.classList.contains("sheet") || root.classList.contains("tapgo")) { still = 0; return; }
+      let f;
+      try { f = gm.getFrameNum(); } catch (e) { return; }
+      if (f !== last) { last = f; still = 0; return; }
+      if (++still >= 3) { still = 0; logLine("stood-still", [f, SOUND ? SOUND.state : "no sound of ours"]); root.classList.add("tapgo"); }
+    }, 1000);
+  }
+  $("#tapgoBtn").addEventListener("click", () => { soundBack(); root.classList.remove("tapgo"); try { if (window.EJS_emulator && window.EJS_emulator.paused) window.EJS_emulator.play(); } catch (e) { /* as it is */ } });
+  // Once the game runs, the page keeps no copy it doesn't need: the stored file it was handed (bigGame), and for an
+  // emulator that read the whole game into its own memory when it started (melonDS: a DS cartridge, up to 512 MB), the
+  // copy in its file storage too. A PlayStation disc stays there: the emulator reads the disc from it as it plays.
+  const HOLDS_GAME = new Set(["melonds"]);
+  function letGoOfGame(emu) {
+    try { if (typeof window.EJS_gameUrl !== "string") window.EJS_gameUrl = (S && S.rom && S.rom.url) || ""; } catch (e) { /* as it is */ }
+    if (!S || !HOLDS_GAME.has(S.core)) return;
+    try {
+      const FS = emu.gameManager.FS, p = emu.fileName && (emu.fileName.startsWith("/") ? emu.fileName : "/" + emu.fileName);
+      if (p && FS.analyzePath(p).exists) {
+        const n = FS.stat(p).size, data = FS.lookupPath(p).node.contents;
+        FS.unlink(p);
+        // its memory given back now, not when the browser next tidies up (that was half a minute with a 512 MB game held
+        // on top of the emulator's own copy): the buffer is handed on to nothing (transfer(0)), which frees it at once.
+        // Nothing reads it any more: melonDS has the game in its own memory, RetroAchievements took its fingerprint while
+        // it loaded. (A browser without transfer: freed when it tidies up, as before.)
+        let freed = false;
+        try { const b = data && data.buffer; if (b && b.byteLength >= 16 * 2 ** 20 && typeof b.transfer === "function") { b.transfer(0); freed = true; } } catch (e) { /* as before */ }
+        logLine("let-go", [p, n, freed ? "freed" : "left to the browser"]);
+      }
+    } catch (e) { logLine("let-go", ["kept: " + e]); }
+  }
+  function gameStarted() {
+    if (TOUCH && !stallWatch.on) { stallWatch.on = true; stallWatch(); }
+    letGoOfGame(window.EJS_emulator);
+    const emu = window.EJS_emulator, gm = emu.gameManager;
+    dsScreens.now = pinned(S).melonds_screen_layout;   // (what it started with)
+    dsScreens();
+    fixControllers(emu);
+    stickAsDpad(emu);
+    hideCover();
+    loadStep("save", 60);
+    setTimeout(() => loadDone(), S.save ? 900 : 300);   // (the save goes in and the game restarts with it first)
+    $("#ctl").hidden = false;
+    drawSound();
+    drawFF();
+    keepAwake();
+    drawSkin();
+    applyLayout();
+    if (TOUCH && !STANDALONE && store.get(TIP_KEY) !== "1") setTimeout(showTip, 1500);
+    if (S.save) {   // the newest save from Retro Cloud, then the game started again so it boots with it
+      const path = gm.getSaveFilePath();
+      mkdirs(gm.FS, path.slice(0, path.lastIndexOf("/")));
+      gm.FS.writeFile(path, unb64(S.save.data));
+      if (S.save.rtc) gm.FS.writeFile(rtcPath(path), unb64(S.save.rtc));
+      gm.loadSaveFiles();
+      gm.restart();
+    }
+    alive(false);
+    aliveTimer = setInterval(() => alive(false), ALIVE_MS);
+    // what the game holds once it's running is the starting point: only a change from it, after something's pressed, is a save
+    setTimeout(() => {
+      try { gm.saveSaveFiles(); const s = readSave(); last = s ? s.sig : null; } catch (e) { last = null; }
+      const had = !!(S.save || (S.saveFolder && S.saveFolder.length));
+      pill(had ? "ok" : "", had ? "Playing your latest save" : "Playing: saves go to Retro Cloud",
+           had && S.save && S.save.when ? "Your save from " + new Date(S.save.when).toLocaleString() : "Every in-game save is sent to Retro Cloud");
+      setInterval(poll, POLL_MS);
+    }, 2500);
+  }
+  function pendingNow() {
+    if (stopped || !window.EJS_emulator || !window.EJS_emulator.started) return null;
+    let save = null;
+    try { window.EJS_emulator.gameManager.saveSaveFiles(); save = readSave(); } catch (err) { /* nothing to send */ }
+    return unsent || (played && save && save.sig !== last ? save : null);
+  }
+  // closing the player over the dashboard: the save the game holds now goes first, then the frame is removed
+  window.rcFlush = async () => {
+    for (let i = 0; i < 100 && busy; i++) await new Promise(r => setTimeout(r, 100));
+    const pending = pendingNow();
+    let ok = true;
+    if (pending) { pill("", "Saving…"); ok = await send(pending); }
+    alive(true);
+    forget();
+    return ok;   // (false: it's kept in this browser and sent the next time the game opens)
+  };
+  addEventListener("beforeunload", e => {
+    const pending = pendingNow();
+    if (pending) { keepPending(pending); send(pending, true); e.preventDefault(); e.returnValue = ""; }
+  });
+  addEventListener("pagehide", () => { alive(true); forget(); });
+  start();
+})();
+</script>
+</body>
+</html>

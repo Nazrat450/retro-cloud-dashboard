@@ -1,0 +1,42 @@
+name: GBA Virtual Console builder
+
+# Builds gba2cia (github.com/lxwiq/gba-to-3ds-cia, MIT) for the mini PC, which runs Windows. The mini PC uses it to turn
+# a GBA ROM into a 3DS Virtual Console title (.cia): the game runs in the 3DS's own GBA mode from its HOME Menu icon.
+# Pinned to one commit, so the mini PC always runs code that was looked at.
+
+on:
+  workflow_dispatch:   # only when started from the Actions tab
+
+env:
+  GBA2CIA_COMMIT: 189f34752d83aaa386b621781d024e0e7b6df94d
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: gba2cia at ${{ env.GBA2CIA_COMMIT }}
+        shell: bash
+        run: |
+          git init -q src && cd src
+          git remote add origin https://github.com/lxwiq/gba-to-3ds-cia.git
+          git fetch -q --depth 1 origin "$GBA2CIA_COMMIT" && git checkout -q FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        shell: bash
+        run: |
+          cd src
+          cargo build --release --locked -p gba2cia
+          cargo test --release --locked -p gba2cia-core
+      - name: Package
+        shell: bash
+        run: |
+          mkdir out
+          cp src/target/release/gba2cia.exe out/
+          cp src/LICENSE out/gba2cia-LICENSE.txt
+          cp src/NOTICE.md out/gba2cia-NOTICE.md
+          echo "$GBA2CIA_COMMIT" > out/COMMIT
+          cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: gba2cia-windows
+          path: out/

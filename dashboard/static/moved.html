@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0c14">
+<title>Retro Cloud has moved</title>
+<style>
+/* The sign-in pages' card, as the Retro Cloud Redesign page draws it (dark; a light system theme gets the same layout). */
+@font-face { font-family: "Inter"; font-weight: 400 700; font-display: swap; src: url("/fonts/inter.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("/fonts/chakra-petch-700.woff2") format("woff2"); }
+:root { color-scheme: dark; --bg: #0e0c14; --card: rgba(24,21,33,.82); --ink: #ece8f6; --muted: #8d86a1; --line-2: rgba(255,255,255,.13); --accent: #9b7be0; --accent-ink: #120f19; --glow: rgba(155,123,224,.24); }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #f3f1f8; --card: #fff; --ink: #1d1a29; --muted: #6a6478; --line-2: rgba(30,20,60,.16); --accent: #7d55c7; --accent-ink: #fff; --glow: rgba(125,85,199,.16); } }
+* { box-sizing: border-box; }
+html, body { margin: 0; color: var(--ink); font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { display: grid; place-items: center; min-height: 100vh; padding: 40px 16px; background: radial-gradient(800px 420px at 50% 0%, var(--glow), transparent 70%), var(--bg); }
+.card { width: min(100%, 400px); padding: 30px; border-radius: 22px; background: var(--card); border: 1px solid var(--line-2); box-shadow: 0 30px 80px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 14px; }
+.brandrow { display: flex; align-items: center; gap: 12px; }
+h1 { font: 700 26px/1.1 "Chakra Petch", system-ui, sans-serif; margin: 0; text-wrap: balance; }
+p { color: var(--muted); margin: 0; }
+a.go { display: block; padding: 12px 20px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; text-align: center; text-decoration: none; word-break: break-all; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent); }
+.fine { font-size: 13px; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brandrow"><svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><path d="M5 3h17l5 5v21H5z" fill="#9b7be0"/><rect x="8" y="11" width="16" height="13" rx="2" fill="#efeaf8"/><rect x="8" y="11" width="16" height="3" rx="1" fill="#4a3f9e"/></svg><h1>Retro Cloud has a new address</h1></div>
+  <p>Signing in only works at the secure address, so your password is never sent unencrypted.</p>
+  <a class="go" href="{{URL}}">Go to {{URL}}</a>
+  <p class="fine">Update your bookmark. It works on your Wi-Fi and on mobile data.</p>
+</main>
+</body>
+</html>

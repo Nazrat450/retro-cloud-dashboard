@@ -1,0 +1,619 @@
+{
+ "_note": "The Emulators tab: which emulator to use for each console on each kind of device, so saves sync and convert. Only list what the bridges really pair (see bridges/hub).",
+ "platforms": [
+  {
+   "id": "pc",
+   "name": "PC (Windows, Mac, Linux)"
+  },
+  {
+   "id": "phone",
+   "name": "Android (phone, tablet, handheld)"
+  },
+  {
+   "id": "deck",
+   "name": "Steam Deck"
+  },
+  {
+   "id": "handheld",
+   "name": "Linux handheld (Knulli, Batocera, ROCKNIX)"
+  },
+  {
+   "id": "n3ds",
+   "name": "Nintendo 3DS"
+  }
+ ],
+ "consoles": [
+  {
+   "id": "gb",
+   "name": "Game Boy",
+   "folder": "GB (VBA-M)",
+   "pc": [
+    {
+     "name": "VisualBoyAdvance-M",
+     "url": "https://visualboyadvance-m.org/",
+     "saves": ".sav"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "gbc",
+   "name": "Game Boy Color",
+   "folder": "GBC (VBA-M)",
+   "pc": [
+    {
+     "name": "VisualBoyAdvance-M",
+     "url": "https://visualboyadvance-m.org/",
+     "saves": ".sav"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "gba",
+   "name": "Game Boy Advance",
+   "folder": "GBA (mGBA .srm)",
+   "pc": [
+    {
+     "name": "mGBA",
+     "url": "https://mgba.io/",
+     "saves": ".sav"
+    },
+    {
+     "name": "VisualBoyAdvance-M",
+     "url": "https://visualboyadvance-m.org/",
+     "saves": ".sav"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (mGBA core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "n3ds": [
+    {
+     "name": "TWiLight Menu++ (with the Retro Cloud module)",
+     "url": "https://github.com/DS-Homebrew/TWiLightMenu",
+     "saves": "automatic"
+    }
+   ],
+   "deck": [
+    {
+     "name": "mGBA",
+     "url": "https://mgba.io/",
+     "saves": ".sav"
+    },
+    {
+     "name": "RetroArch (mGBA core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (mGBA or gpSP core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "nes",
+   "name": "NES",
+   "folder": "NES (RetroArch)",
+   "pc": [
+    {
+     "name": "RetroArch (FCEUmm core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (FCEUmm core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (FCEUmm core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (FCEUmm core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "snes",
+   "name": "Super Nintendo",
+   "folder": "SNES (RetroArch)",
+   "pc": [
+    {
+     "name": "RetroArch (Snes9x core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Snes9x core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Snes9x core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (Snes9x core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "n64",
+   "name": "Nintendo 64",
+   "folder": "N64 (Project64)",
+   "pc": [
+    {
+     "name": "Project64",
+     "url": "https://www.pj64-emu.com/",
+     "saves": "its Save folder"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Mupen64Plus-Next or ParaLLEl core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Mupen64Plus-Next core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (ParaLLEl or Mupen64Plus-Next core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "nds",
+   "name": "Nintendo DS",
+   "folder": "DS (melonDS)",
+   "pc": [
+    {
+     "name": "melonDS",
+     "url": "https://melonds.kuribo64.net/",
+     "saves": ".sav"
+    }
+   ],
+   "phone": [
+    {
+     "name": "melonDS for Android",
+     "url": "https://github.com/rafaelvcaetano/melonDS-android",
+     "saves": ".sav"
+    }
+   ],
+   "n3ds": [
+    {
+     "name": "TWiLight Menu++ (with the Retro Cloud module)",
+     "url": "https://github.com/DS-Homebrew/TWiLightMenu",
+     "saves": "automatic"
+    }
+   ],
+   "deck": [
+    {
+     "name": "melonDS",
+     "url": "https://melonds.kuribo64.net/",
+     "saves": ".sav"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "DraStic",
+     "url": "https://drastic-ds.com/",
+     "saves": ".dsv"
+    }
+   ]
+  },
+  {
+   "id": "3ds",
+   "name": "Nintendo 3DS",
+   "folder": "3DS (Citra-Azahar)",
+   "pc": [
+    {
+     "name": "Azahar",
+     "url": "https://azahar-emu.org/",
+     "saves": "its user folder"
+    }
+   ],
+   "phone": [
+    {
+     "name": "Azahar for Android",
+     "url": "https://azahar-emu.org/",
+     "saves": "its user folder"
+    }
+   ],
+   "n3ds": [
+    {
+     "name": "The 3DS itself (Retro Cloud module)",
+     "saves": "automatic"
+    }
+   ],
+   "deck": [
+    {
+     "name": "Azahar",
+     "url": "https://azahar-emu.org/",
+     "saves": "its user folder"
+    }
+   ]
+  },
+  {
+   "id": "gc",
+   "name": "GameCube",
+   "folder": "GameCube (Dolphin)",
+   "pc": [
+    {
+     "name": "Dolphin",
+     "url": "https://dolphin-emu.org/",
+     "saves": "its GC folder"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Dolphin core)",
+     "url": "https://www.retroarch.com/",
+     "saves": "its GC folder (see Set up GameCube & Wii on your device)"
+    }
+   ],
+   "deck": [
+    {
+     "name": "Dolphin",
+     "url": "https://dolphin-emu.org/",
+     "saves": "its GC folder"
+    }
+   ]
+  },
+  {
+   "id": "wii",
+   "name": "Wii",
+   "folder": "Wii (Dolphin)",
+   "pc": [
+    {
+     "name": "Dolphin",
+     "url": "https://dolphin-emu.org/",
+     "saves": "its Wii folder"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Dolphin core)",
+     "url": "https://www.retroarch.com/",
+     "saves": "its Wii folder (see Set up GameCube & Wii on your device)"
+    }
+   ],
+   "deck": [
+    {
+     "name": "Dolphin",
+     "url": "https://dolphin-emu.org/",
+     "saves": "its Wii folder"
+    }
+   ]
+  },
+  {
+   "id": "wiiu",
+   "name": "Wii U",
+   "folder": "Wii U (Cemu)",
+   "pc": [
+    {
+     "name": "Cemu",
+     "url": "https://cemu.info/",
+     "saves": "its mlc01\\usr\\save folder"
+    }
+   ],
+   "phone": [
+    {
+     "name": "Cemu for Android",
+     "url": "https://github.com/cemu-project/Cemu/releases",
+     "saves": "its mlc01/usr/save folder"
+    }
+   ],
+   "deck": [
+    {
+     "name": "Cemu",
+     "url": "https://cemu.info/",
+     "saves": "its mlc01/usr/save folder"
+    }
+   ]
+  },
+  {
+   "id": "switch",
+   "name": "Nintendo Switch",
+   "folder": "Switch (Ryujinx)",
+   "pc": [
+    {
+     "name": "Ryujinx (community builds)",
+     "url": "https://git.ryujinx.app/ryubing/ryujinx/-/releases",
+     "saves": "its save folder"
+    }
+   ],
+   "deck": [
+    {
+     "name": "Ryujinx (community builds)",
+     "url": "https://git.ryujinx.app/ryubing/ryujinx/-/releases",
+     "saves": "its save folder"
+    }
+   ]
+  },
+  {
+   "id": "switch-eden",
+   "name": "Nintendo Switch (Eden)",
+   "folder": "Switch (Eden)",
+   "phone": [
+    {
+     "name": "Eden",
+     "url": "https://eden-emu.dev/",
+     "saves": "its save data folder (the Switch bridge pairs it with Ryujinx on the PC)"
+    }
+   ]
+  },
+  {
+   "id": "sms",
+   "name": "Master System",
+   "folder": "Master System (RetroArch)",
+   "pc": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "gg",
+   "name": "Game Gear",
+   "folder": "Game Gear (RetroArch)",
+   "pc": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "smd",
+   "name": "Mega Drive",
+   "folder": "Mega Drive (RetroArch)",
+   "pc": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (Genesis Plus GX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "ps1",
+   "name": "PlayStation",
+   "folder": "PS1 (DuckStation)",
+   "pc": [
+    {
+     "name": "DuckStation",
+     "url": "https://www.duckstation.org/",
+     "saves": "a memory card per game (.mcd)"
+    }
+   ],
+   "phone": [
+    {
+     "name": "RetroArch (SwanStation or Beetle PSX core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ],
+   "deck": [
+    {
+     "name": "DuckStation",
+     "url": "https://www.duckstation.org/",
+     "saves": "a memory card per game (.mcd)"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "RetroArch (PCSX ReARMed core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
+    }
+   ]
+  },
+  {
+   "id": "ps2",
+   "name": "PlayStation 2",
+   "folder": "PS2 (PCSX2)",
+   "pc": [
+    {
+     "name": "PCSX2",
+     "url": "https://pcsx2.net/",
+     "saves": "memory cards"
+    }
+   ],
+   "deck": [
+    {
+     "name": "PCSX2",
+     "url": "https://pcsx2.net/",
+     "saves": "memory cards"
+    }
+   ]
+  },
+  {
+   "id": "psp",
+   "name": "PSP",
+   "folder": "PSP (PPSSPP)",
+   "pc": [
+    {
+     "name": "PPSSPP",
+     "url": "https://www.ppsspp.org/",
+     "saves": "its PSP/SAVEDATA folder"
+    }
+   ],
+   "phone": [
+    {
+     "name": "PPSSPP",
+     "url": "https://www.ppsspp.org/",
+     "saves": "its PSP/SAVEDATA folder"
+    }
+   ],
+   "deck": [
+    {
+     "name": "PPSSPP",
+     "url": "https://www.ppsspp.org/",
+     "saves": "its PSP/SAVEDATA folder"
+    }
+   ],
+   "handheld": [
+    {
+     "name": "PPSSPP",
+     "url": "https://www.ppsspp.org/",
+     "saves": "its PSP/SAVEDATA folder"
+    }
+   ]
+  },
+  {
+   "id": "x360",
+   "name": "Xbox 360",
+   "folder": "Xbox 360 (Xenia)",
+   "pc": [
+    {
+     "name": "Xenia",
+     "url": "https://xenia.jp/",
+     "saves": "its content folder"
+    }
+   ]
+  }
+ ]
+}

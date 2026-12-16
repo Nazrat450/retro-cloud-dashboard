@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0e0c14">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
+<title>Sign in · Retro Cloud</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 3h17l5 5v21H5z' fill='%237d55c7'/%3E%3Crect x='8' y='11' width='16' height='13' rx='2' fill='%23efeaf8'/%3E%3C/svg%3E">
+<style>
+/* The sign-in pages, as the Retro Cloud Redesign page draws them: a card over a soft mosaic of box art. Dark is the
+   design; a light system theme gets the same layout. Everything is here (the dashboard's stylesheet needs signing in). */
+@font-face { font-family: "Inter"; font-weight: 400 700; font-display: swap; src: url("/fonts/inter.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: swap; src: url("/fonts/chakra-petch-600.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("/fonts/chakra-petch-700.woff2") format("woff2"); }
+:root {
+  color-scheme: dark;
+  --bg: #0e0c14; --raise: rgba(255,255,255,.05); --raise-2: rgba(255,255,255,.09); --ink: #ece8f6; --soft: #cfc8e2; --muted: #8d86a1;
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.13); --card: rgba(24,21,33,.82); --field: rgba(14,12,20,.6);
+  --accent: #9b7be0; --accent-hover: #ac90e8; --accent-2: #c4a8ff; --accent-ink: #120f19; --ok: #3cc47a; --bad: #ef6b6b; --bad-ink: #ff9b9b;
+  --display: "Chakra Petch", system-ui, sans-serif; --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: light) { :root {
+  color-scheme: light;
+  --bg: #f3f1f8; --raise: rgba(30,20,60,.045); --raise-2: rgba(30,20,60,.08); --ink: #1d1a29; --soft: #3b3550; --muted: #6a6478;
+  --line: rgba(30,20,60,.1); --line-2: rgba(30,20,60,.16); --card: rgba(255,255,255,.86); --field: #f6f4fb;
+  --accent: #7d55c7; --accent-hover: #6a44b3; --accent-2: #6a44b3; --accent-ink: #fff; --ok: #1f9d55; --bad: #c63b3b; --bad-ink: #b03030;
+}}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+h1 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+.login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 40px 16px; position: relative; overflow: hidden; background: var(--bg); }
+.mosaic { position: absolute; inset: -40px; display: grid; grid-template-columns: repeat(auto-fill, 120px); gap: 14px; opacity: .28; transform: rotate(-6deg) scale(1.15); pointer-events: none; }
+.mosaic img { width: 120px; height: 160px; object-fit: cover; border-radius: 10px; }
+.login::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--bg) 55%, transparent), var(--bg) 70%); pointer-events: none; }
+.lcard { position: relative; z-index: 1; width: min(100%, 400px); padding: 30px; border-radius: 22px; background: var(--card); border: 1px solid var(--line-2); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.lcard section, .lcard form { display: flex; flex-direction: column; gap: 14px; }
+.lcard h1 { font-size: 30px; font-weight: 700; }
+.brandrow { display: flex; align-items: center; gap: 12px; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--soft); }
+.field input { width: 100%; font: inherit; color: inherit; padding: 10px 12px; border-radius: 11px; background: var(--field); border: 1px solid var(--line-2); outline: 0; font-size: 16px; }
+.field input:focus { border-color: var(--accent); }
+.check { display: flex; gap: 9px; align-items: center; font-size: 14px; cursor: pointer; }
+.check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 9px 15px; border-radius: 11px; background: var(--raise); border: 1px solid var(--line-2); font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); cursor: pointer; }
+.btn:hover { background: var(--raise-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.lg { padding: 12px 20px; font-size: 15px; border-radius: 12px; }
+.btn:disabled { opacity: .6; cursor: default; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent-2); cursor: pointer; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 2px; align-self: center; }
+.err { padding: 10px 12px; border-radius: 11px; font-size: 13.5px; color: var(--bad-ink); border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.err:empty { display: none; }
+.hint { font-size: 13px; color: var(--muted); }
+.meter { height: 6px; border-radius: 99px; background: var(--raise-2); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--bad); transition: width .2s, background .2s; }
+.code { font: 700 44px/1 var(--display); letter-spacing: .3em; text-align: center; padding: 16px 0 16px .3em; border-radius: 14px; background: var(--raise); border: 1px solid var(--line); }
+.waiting { text-align: center; font-size: 13px; color: var(--muted); }
+.waiting::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.4s steps(4, end) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.pic, .initials { width: 56px; height: 56px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--me, var(--accent)); }
+.pic { object-fit: cover; display: block; }
+.initials { display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 22px; background: var(--me, var(--accent)); }
+@media (prefers-reduced-motion: reduce) { .waiting::after { animation: none; content: "…"; } }
+/* the Retro Cloud app's top screen on a dual-screen console: you sign in on the bottom screen, so not here as well */
+#duoTop { display: none; }
+html.duotop .lcard > section:not(#duoTop) { display: none !important; }
+html.duotop #duoTop { display: block; text-align: center; }
+html.duotop #duoTop .brandrow { justify-content: center; }
+.down { font-size: 40px; line-height: 1; color: var(--accent-2); margin-top: 6px; }
+</style>
+<script>if (window.rcDuoSide === "top") document.documentElement.classList.add("duotop");   // set by the app before the page starts</script>
+</head>
+<body>
+<div class="login"><div class="mosaic" id="mosaic" aria-hidden="true"></div>
+<main class="lcard">
+  <section id="duoTop">
+    <div class="brandrow"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3h17l5 5v21H5z" fill="#9b7be0"/><rect x="8" y="11" width="16" height="13" rx="2" fill="#efeaf8"/><rect x="8" y="11" width="16" height="3" rx="1" fill="#4a3f9e"/></svg><h1>Retro Cloud</h1></div>
+    <p class="muted">Sign in on the bottom screen. This one follows as soon as you're in.</p>
+    <div class="down" aria-hidden="true">↓</div>
+  </section>
+  <section id="signin" hidden>
+    <div class="brandrow"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3h17l5 5v21H5z" fill="#9b7be0"/><rect x="8" y="11" width="16" height="13" rx="2" fill="#efeaf8"/><rect x="8" y="11" width="16" height="3" rx="1" fill="#4a3f9e"/></svg><h1>Retro Cloud</h1></div>
+    <p class="muted">Sign in with your email and password.</p>
+    <form id="fSignin" novalidate>
+      <div class="err" id="eSignin" role="alert"></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="you@example.com" required></div>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+      <label class="check"><input type="checkbox" id="remember"> Remember me on this device</label>
+      <button class="btn primary lg" type="submit">Sign in</button>
+    </form>
+    <button class="btn" id="toAsk" type="button">Sign in with another device</button>
+    <p class="small muted">Remember me keeps you signed in on this device for 30 days; leave it off on a shared computer. Forgot your password? Ask whoever made your account to reset it. After 5 wrong tries, sign-in pauses for 15 minutes.</p>
+  </section>
+
+  <section id="ask" hidden>
+    <h1>Sign in with another device</h1>
+    <p class="muted">No password to type here: you'll approve it on a phone or computer where you're already signed in.</p>
+    <form id="fAsk" novalidate>
+      <div class="err" id="eAsk" role="alert"></div>
+      <div class="field"><label for="askEmail">Email</label><input id="askEmail" type="email" autocomplete="username" placeholder="you@example.com" required></div>
+      <label class="check"><input type="checkbox" id="askRemember"> Remember me on this device</label>
+      <button class="btn primary lg" type="submit">Continue</button>
+    </form>
+    <button class="btn" id="toPassword" type="button">Use my password instead</button>
+  </section>
+
+  <section id="wait" hidden>
+    <h1>Your code</h1>
+    <p class="muted" id="waitText">Approve this on a device where you're already signed in to Retro Cloud. Check it shows the same code.</p>
+    <div class="code" id="code" aria-live="polite"></div>
+    <p class="waiting" id="waitState">Waiting</p>
+    <div class="err" id="eWait" role="alert"></div>
+    <button class="btn" id="cancelAsk" type="button">Cancel</button>
+  </section>
+
+  <section id="change" hidden>
+    <div class="brandrow"><div id="who"></div><h1 id="welcome">Welcome</h1></div>
+    <p class="muted">Pick your own password to finish. Nobody else will know it, and the temporary one stops working.</p>
+    <form id="fChange" novalidate>
+      <div class="err" id="eChange" role="alert"></div>
+      <div class="field"><label for="new1">New password</label><input id="new1" type="password" autocomplete="new-password" required>
+        <div class="meter"><i id="meter"></i></div>
+        <span class="hint">At least 12 characters. A few ordinary words together works well. Passwords found in known leaks aren't accepted.</span></div>
+      <div class="field"><label for="new2">Type it again</label><input id="new2" type="password" autocomplete="new-password" required></div>
+      <button class="btn primary lg" type="submit">Save my password</button>
+    </form>
+    <button class="linkbtn" id="out" type="button">Not you? Sign out</button>
+  </section>
+</main>
+</div>
+<script>
+// the background: tiny blurred box art from the library, three times over
+fetch("/login-art").then(r => r.json()).then(j => {
+  const n = j.n || 0, box = document.getElementById("mosaic");
+  if (!n) return;
+  let h = "";
+  for (let k = 0; k < 72; k++) h += `<img src="/login-art/${k % n}.webp" alt="" decoding="async">`;
+  box.innerHTML = h;
+}).catch(() => {});
+</script>
+<script>
+// Turning a phone round can leave the page zoomed in (Chrome keeps its zoom across the turn, up to 2.5x on a Android Phone):
+// back to normal size after each turn. Pinch-zoom still works.
+(() => {
+  const reset = () => {
+    const m = document.querySelector('meta[name="viewport"]');
+    if (!m || !window.visualViewport || Math.abs(visualViewport.scale - 1) < 0.01) return;
+    const was = m.content;
+    m.content = "width=device-width, initial-scale=1, maximum-scale=1";
+    setTimeout(() => { m.content = was; }, 300);
+  };
+  const later = () => setTimeout(reset, 400);
+  if (screen.orientation) screen.orientation.addEventListener("change", later);
+  else window.addEventListener("orientationchange", later);
+})();
+
+"use strict";
+// opened by the Android app (signing in first): the dashboard remembers it, for the app's own screens (index.html)
+try {
+  if (new URLSearchParams(location.search).get("android") === "1" || document.referrer.startsWith("android-app://io.retrocloud.app")) {
+    sessionStorage.setItem("rc.android", "1");
+    sessionStorage.setItem("rc.app", "1");
+  }
+} catch (e) { /* no storage */ }
+const $ = s => document.querySelector(s);
+async function call(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-RetroCloud": "1" }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error === "moved" ? "Use the new address" : (j.error || r.statusText));
+  return j;
+}
+function show(me) {
+  if (me && !me.mustChange) return location.replace("/");
+  $("#signin").hidden = !!me; $("#change").hidden = !me; $("#ask").hidden = $("#wait").hidden = true;
+  if (me) {
+    document.documentElement.style.setProperty("--me", me.colour || "");
+    $("#who").innerHTML = me.picture ? `<img class="pic" alt="" src="/avatar/${encodeURIComponent(me.picture)}">`
+      : `<div class="initials">${(me.name || "?").slice(0, 1).toUpperCase()}</div>`;
+    $("#welcome").textContent = "Welcome, " + me.name;
+    $("#new1").focus();
+  } else $("#email").focus();
+}
+function strength(p) {
+  let s = Math.min(p.length / 16, 1) * 70 + (new Set(p).size > 8 ? 15 : 0) + (/[^a-z]/i.test(p) ? 15 : 0);
+  return p.length < 12 ? Math.min(s, 35) : s;
+}
+$("#new1").addEventListener("input", e => {
+  const s = strength(e.target.value), m = $("#meter");
+  m.style.width = s + "%"; m.style.background = s < 40 ? "var(--bad)" : s < 75 ? "#c27a06" : "var(--ok)";
+});
+$("#fSignin").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = e.submitter || $("#fSignin button"); b.disabled = true; $("#eSignin").textContent = "";
+  try { const j = await call("/api/auth/signin", { email: $("#email").value, password: $("#pw").value, remember: $("#remember").checked }); $("#pw").value = ""; show(j.me); }
+  catch (err) { $("#eSignin").textContent = err.message; $("#pw").select(); }
+  b.disabled = false;
+});
+$("#fChange").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = $("#fChange button"); $("#eChange").textContent = "";
+  if ($("#new1").value !== $("#new2").value) { $("#eChange").textContent = "The two passwords don't match."; return; }
+  b.disabled = true; b.textContent = "Checking…";
+  try { await call("/api/auth/password", { new: $("#new1").value }); location.replace("/"); }
+  catch (err) { $("#eChange").textContent = err.message; b.disabled = false; b.textContent = "Save my password"; }
+});
+/* Sign in with another device: ask with just the email, show the code, and look every 2.5 s until it's answered.
+   The answer that says "approved" also signs this device in (the same cookie a password gives), once. */
+let asking = null;
+function pane(id) { for (const s of ["signin", "change", "ask", "wait"]) $("#" + s).hidden = s !== id; }
+function stopAsking() { if (asking) clearTimeout(asking.timer); asking = null; }
+$("#toAsk").addEventListener("click", () => { $("#askEmail").value = $("#askEmail").value || $("#email").value; $("#eAsk").textContent = ""; pane("ask"); $("#askEmail").focus(); });
+$("#toPassword").addEventListener("click", () => { $("#email").value = $("#email").value || $("#askEmail").value; pane("signin"); $("#email").focus(); });
+$("#fAsk").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = $("#fAsk button"); b.disabled = true; $("#eAsk").textContent = "";
+  try {
+    const j = await call("/api/login/ask", { email: $("#askEmail").value, remember: $("#askRemember").checked });
+    stopAsking();
+    asking = { id: j.ask, until: Date.now() + j.expires * 1000 };
+    $("#code").textContent = j.code; $("#eWait").textContent = ""; $("#waitState").hidden = false;
+    $("#waitText").textContent = "Approve this on a device where you're already signed in to Retro Cloud. Check it shows the same code.";
+    $("#cancelAsk").textContent = "Cancel";
+    pane("wait"); $("#cancelAsk").focus();
+    asking.timer = setTimeout(look, 2500);
+  } catch (err) { $("#eAsk").textContent = err.message; }
+  b.disabled = false;
+});
+function ended(text) {
+  stopAsking(); $("#waitState").hidden = true; $("#eWait").textContent = text; $("#cancelAsk").textContent = "Try again";
+}
+async function look() {
+  const a = asking;
+  if (!a) return;
+  let j = null;
+  try {
+    const r = await fetch("/api/login/ask?id=" + encodeURIComponent(a.id), { headers: { "X-RetroCloud": "1" }, cache: "no-store" });
+    j = await r.json();
+  } catch (e) { /* a moment offline: look again */ }
+  if (a !== asking) return;   // cancelled meanwhile
+  const st = j && j.state;
+  if (st === "approved" && j.me) { stopAsking(); return show(j.me); }
+  if (st === "denied") return ended("That sign-in was turned down.");
+  if (st === "expired" || Date.now() > a.until) return ended("Nobody approved it in 5 minutes, so the request has ended.");
+  a.timer = setTimeout(look, 2500);
+}
+$("#cancelAsk").addEventListener("click", () => {
+  const a = asking;
+  stopAsking();
+  if (a) call("/api/login/ask/cancel", { id: a.id }).catch(() => {});
+  pane("ask"); $("#askEmail").focus();
+});
+$("#out").addEventListener("click", async () => { try { await call("/api/auth/signout"); } catch (e) { /* signed out anyway */ } show(null); });
+fetch("/api/auth/me").then(r => r.json()).then(j => show(j.me)).catch(() => show(null));
+</script>
+</body>
+</html>

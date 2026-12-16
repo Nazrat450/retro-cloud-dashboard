@@ -1,0 +1,68 @@
+name: 3DS module
+
+# Builds Rosalina (Luma3DS's background sysmodule) with Retro Cloud sync added. The result, rosalina.cxi, goes in
+# /luma/sysmodules/ on the 3DS SD card; Luma loads it instead of its built-in Rosalina when
+# "Enable loading external FIRMs and modules" is on. It must match the Luma3DS version on the 3DS.
+# A plain Rosalina built the same way is included for comparison.
+
+on:
+  workflow_dispatch:   # only when started from the Actions tab
+
+env:
+  LUMA_TAG: v13.5
+  ROSALINA_VARS: HBLDR_DEFAULT_3DSX_TID=000400000D921E00 HBLDR_DEFAULT_3DSX_TITLE_NAME=hblauncher_loader
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq python3 git > /dev/null
+      - name: Luma3DS ${{ env.LUMA_TAG }}
+        run: git clone -q --depth 1 --branch "$LUMA_TAG" https://github.com/LumaTeam/Luma3DS.git luma
+      # makerom (the last step of Luma's Makefile) needs a newer system than this image, so it runs in the next job
+      - name: Plain Rosalina
+        run: |
+          cp -r luma luma-plain
+          make -C luma-plain/sysmodules/rosalina $ROSALINA_VARS || test -f luma-plain/sysmodules/rosalina/rosalina.elf
+      - name: Rosalina with Retro Cloud
+        run: |
+          python3 n3ds-module/apply.py luma
+          make -C luma/sysmodules/rosalina $ROSALINA_VARS || test -f luma/sysmodules/rosalina/rosalina.elf
+      - name: Collect
+        run: |
+          mkdir -p elf/plain
+          cp luma/sysmodules/rosalina/rosalina.elf luma/sysmodules/rosalina/rosalina.rsf elf/
+          cp luma-plain/sysmodules/rosalina/rosalina.elf luma-plain/sysmodules/rosalina/rosalina.rsf elf/plain/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: elf
+          path: elf/
+
+  package:
+    needs: compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: elf
+          path: elf
+      - name: makerom
+        run: |
+          curl -sSL -o /tmp/makerom.zip https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip
+          sudo unzip -o -q /tmp/makerom.zip -d /usr/local/bin && sudo chmod +x /usr/local/bin/makerom
+      - name: Package (same command as Luma's Makefile)
+        run: |
+          mkdir -p out/plain
+          makerom -f ncch -rsf elf/rosalina.rsf -nocodepadding -o out/rosalina.cxi -elf elf/rosalina.elf
+          makerom -f ncch -rsf elf/plain/rosalina.rsf -nocodepadding -o out/plain/rosalina.cxi -elf elf/plain/rosalina.elf
+          for f in out/rosalina.cxi out/plain/rosalina.cxi; do
+            test "$(dd if="$f" bs=1 skip=256 count=4 2>/dev/null)" = "NCCH"
+          done
+          (cd out && sha256sum rosalina.cxi plain/rosalina.cxi | tee SHA256SUMS && ls -l rosalina.cxi plain/rosalina.cxi)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rosalina-retrocloud-${{ env.LUMA_TAG }}
+          path: out/

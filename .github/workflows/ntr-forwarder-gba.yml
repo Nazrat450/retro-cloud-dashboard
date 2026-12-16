@@ -1,0 +1,61 @@
+name: DS forwarder with GBA
+
+# Builds NTR Forwarder's sdcard.nds (/_nds/ntr-forwarder/ on the 3DS SD card, what every HOME Menu icon for a DS
+# game starts) with one addition: a forwarder whose path is a .gba starts GBARunner2 with that game through
+# nds-bootstrap-hb, the way TWiLight Menu++ does. DS games run exactly as before.
+# A plain build of the same tag is included for comparison.
+
+on:
+  workflow_dispatch:   # only when started from the Actions tab
+
+env:
+  FORWARDER_TAG: SD-30
+
+jobs:
+  # The release's sdcard.nds carries two sound banks (for the DSi boot splash) that its Makefile doesn't make
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: NTR Forwarder ${{ env.FORWARDER_TAG }} release
+        run: |
+          curl -sSL -o pack.7z "https://github.com/RocketRobz/NTR_Forwarder/releases/download/$FORWARDER_TAG/DS.Game.Forwarder.pack.nds-bootstrap.7z"
+          7z x -y -opack pack.7z > /dev/null
+          mkdir -p rel && cp "pack/for SD Card root/_nds/ntr-forwarder/sdcard.nds" rel/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release
+          path: rel/
+
+  build:
+    needs: release
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:20241104   # the image TWiLight Menu++'s own builds use
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: rel
+      - name: NTR Forwarder ${{ env.FORWARDER_TAG }}
+        run: |
+          git clone -q --depth 1 --branch "$FORWARDER_TAG" https://github.com/RocketRobz/NTR_Forwarder.git fwd
+          ndstool -x rel/sdcard.nds -d rel/nitro > /dev/null
+          cp rel/nitro/soundbank*.bin fwd/SD_Card/sd/nitrofiles/
+      - name: Plain
+        run: |
+          cp -r fwd fwd-plain
+          make -C fwd-plain/SD_Card/sd
+      - name: With GBA
+        run: |
+          git -C fwd apply --verbose "$GITHUB_WORKSPACE/tools/ntr-forwarder-gba/gba.patch"
+          make -C fwd/SD_Card/sd
+      - name: Collect
+        run: |
+          mkdir -p out/plain
+          cp fwd/SD_Card/sd/sdcard.nds out/
+          cp fwd-plain/SD_Card/sd/sdcard.nds out/plain/
+          (cd out && sha256sum sdcard.nds plain/sdcard.nds | tee SHA256SUMS && ls -l sdcard.nds plain/sdcard.nds)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sdcard-gba-${{ env.FORWARDER_TAG }}
+          path: out/

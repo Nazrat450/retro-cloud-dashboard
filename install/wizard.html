@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro Cloud setup</title>
+<link rel="icon" href="/app-icon-192.png">
+<style>
+/* The dashboard's own look (dashboard/static/uplift.css): dark purple panels, Inter for text, Chakra Petch for titles. */
+@font-face { font-family: "Inter"; font-weight: 400 700; src: url("/fonts/inter.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: url("/fonts/chakra-petch-700.woff2") format("woff2"); }
+:root {
+  --bg: #0e0b16; --panel: #17121f; --raise: #201a2b; --line: #2e2640; --ink: #ece8f6; --soft: #b9b1cc; --muted: #8c84a1;
+  --accent: #9b6dff; --accent-2: #c3a6ff; --ok: #3cc47a; --warn: #e0a23a; --bad: #e5484d; --bad-ink: #ff8a8f;
+  --display: "Chakra Petch", "Inter", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #2a1d45 0, transparent 60%), var(--bg); color: var(--ink);
+       font: 15px/1.5 "Inter", system-ui, sans-serif; min-height: 100vh; }
+a { color: var(--accent-2); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 60px; }
+header { display: flex; gap: 14px; align-items: center; margin-bottom: 22px; }
+header img { width: 44px; height: 44px; border-radius: 12px; }
+header h1 { font: 700 26px var(--display); margin: 0; letter-spacing: .3px; }
+header p { margin: 0; color: var(--muted); }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.steps span { padding: 6px 12px; border-radius: 99px; background: var(--raise); color: var(--muted); font-size: 13px; font-weight: 600; }
+.steps span.on { background: var(--accent); color: #fff; }
+.steps span.done { color: var(--ok); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+h2 { font: 700 21px var(--display); margin: 0 0 6px; }
+h3 { font-size: 15px; margin: 18px 0 6px; }
+.lede { color: var(--soft); margin: 0 0 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.field label { font-size: 13px; font-weight: 600; color: var(--soft); }
+.row { display: flex; gap: 8px; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+input[type=text], input[type=password], input[type=email], input[type=number], select, textarea {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--raise); color: var(--ink); font: inherit; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.btn { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--raise); color: var(--ink); font: 600 14px "Inter";
+       cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+.foot { display: flex; justify-content: space-between; margin-top: 22px; }
+.hint { color: var(--muted); font-size: 13px; }
+.msg { font-size: 13px; min-height: 18px; }
+.msg.ok { color: var(--ok); } .msg.bad { color: var(--bad-ink); } .msg.warn { color: var(--warn); }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--raise); margin: 8px 0; }
+.check > div > b:first-child { display: block; }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--muted); }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+.opt { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.opt > label { display: flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
+.opt .more { margin-top: 8px; }
+.opt .more[hidden] { display: none; }
+.choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.choice label { border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; background: var(--raise); }
+.choice input { margin-right: 6px; }
+.choice label:has(input:checked) { border-color: var(--accent); }
+pre.log { background: #0b0812; border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-height: 340px; overflow: auto;
+          font: 12.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+code { background: var(--raise); padding: 1px 5px; border-radius: 6px; font-size: 13px; }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; width: min(560px, 94vw); padding: 18px; }
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.dirs { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; }
+.dirs button { display: block; width: 100%; text-align: left; padding: 8px 12px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); font: inherit; cursor: pointer; }
+.dirs button:hover { background: var(--raise); }
+.sum dt { color: var(--muted); font-size: 13px; } .sum dd { margin: 0 0 8px; word-break: break-all; }
+@media (max-width: 600px) { .row.wrapm { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="/app-icon-192.png" alt=""><div><h1>Retro Cloud setup</h1><p>Your own cloud saves and game library, on this PC.</p></div></header>
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+  <main class="card" id="page"></main>
+</div>
+
+<dialog id="picker">
+  <h2 style="font-size:18px">Choose a folder</h2>
+  <div class="row"><input type="text" id="pkPath" class="grow" placeholder="Type a path, e.g. D:\Games or \\nas\share"><button class="btn" id="pkGo" type="button">Open</button></div>
+  <div class="dirs" id="pkDirs"></div>
+  <div class="row" style="justify-content:space-between"><button class="btn" id="pkUp" type="button">Up</button>
+    <span class="row"><button class="btn" id="pkCancel" type="button">Cancel</button><button class="btn primary" id="pkUse" type="button">Use this folder</button></span></div>
+</dialog>
+
+<script>
+"use strict";
+// The wizard's key (filled in by wizard.py): sent with every request, so only this page can drive the wizard.
+const KEY = "__WIZARD_KEY__";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? { headers: { "X-Wizard-Key": KEY } }
+    : { method: "POST", headers: { "X-Wizard-Key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: r.statusText }));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// Everything the person has answered so far. Sent to /api/install at the end (the password only then).
+const A = {
+  target: "C:\\RetroCloud", port: 8790, saves: "", library: "", toolbox: "", libraryFolders: {},
+  adminName: "", adminEmail: "", adminPassword: "", access: "none", publicUrl: "",
+  pc: { on: false, name: "Gaming PC", address: "", user: "", gamesFolder: "", syncthing: "" },
+  phone: { on: false, name: "Phone", serial: "", syncthing: "" },
+  handheld: { on: false, name: "Handheld", address: "", syncthing: "" },
+  n3ds: { on: false, name: "Nintendo 3DS", address: "" },
+  steamGridDbKey: "", appFingerprints: "", syncthingConfig: "", coresZip: "",
+};
+let ST = null;   // what /api/status found on this PC
+const STEPS = ["Checks", "Folders", "You", "Away from home", "Devices", "Extras", "Install"];
+let step = 0;
+
+function drawSteps() {
+  $("#steps").innerHTML = STEPS.map((s, i) => `<span class="${i === step ? "on" : i < step ? "done" : ""}">${i + 1}. ${s}</span>`).join("");
+}
+function go(n) { step = n; drawSteps(); PAGES[n](); scrollTo(0, 0); }
+const foot = (back, next, label = "Next") => `<div class="foot">${back ? `<button class="btn" type="button" id="back">Back</button>` : "<span></span>"}
+  ${next ? `<button class="btn primary" type="button" id="next">${label}</button>` : ""}</div>`;
+function wireFoot(onNext) {
+  if ($("#back")) $("#back").onclick = () => go(step - 1);
+  if ($("#next")) $("#next").onclick = async () => { $("#next").disabled = true; try { if (await onNext() !== false) go(step + 1); } finally { if ($("#next")) $("#next").disabled = false; } };
+}
+
+/* ---------- a folder picker: drives, then folders, or a typed path (a network share works too) ---------- */
+let pickDone = null;
+async function openPicker(start) {
+  $("#picker").showModal();
+  await pickerAt(start || "");
+  return new Promise(ok => { pickDone = ok; });
+}
+async function pickerAt(path) {
+  try {
+    const j = await api("/api/dirs?path=" + encodeURIComponent(path));
+    $("#pkPath").value = j.path;
+    $("#pkDirs").innerHTML = j.dirs.map(d => `<button type="button" data-d="${esc(j.path ? j.path.replace(/\\$/, "") + "\\" + d : d)}">📁 ${esc(d)}</button>`).join("")
+      || `<p class="hint" style="padding:10px">No folders in here.</p>`;
+    $("#pkDirs").querySelectorAll("button").forEach(b => b.onclick = () => pickerAt(b.dataset.d));
+    $("#pkUp").onclick = () => pickerAt(j.parent ?? "");
+  } catch (e) { $("#pkDirs").innerHTML = `<p class="msg bad" style="padding:10px">${esc(e.message)}</p>`; }
+}
+$("#pkGo").onclick = () => pickerAt($("#pkPath").value.trim());
+$("#pkCancel").onclick = () => { $("#picker").close(); pickDone && pickDone(null); };
+$("#pkUse").onclick = () => { $("#picker").close(); pickDone && pickDone($("#pkPath").value.trim()); };
+
+// a folder field with a Browse button and a check of the folder under it
+function folderField(id, label, value, hint) {
+  return `<div class="field"><label for="${id}">${label}</label><div class="row"><input type="text" id="${id}" class="grow" value="${esc(value)}">
+    <button class="btn" type="button" data-browse="${id}">Browse…</button></div><div class="msg" id="${id}Msg"></div>${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
+}
+function wireBrowse() {
+  document.querySelectorAll("[data-browse]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.browse, got = await openPicker($("#" + id).value.trim());
+    if (got) { $("#" + id).value = got; $("#" + id).dispatchEvent(new Event("change")); }
+  });
+}
+async function checkFolder(id, create) {
+  const m = $("#" + id + "Msg");
+  try {
+    const j = await api("/api/check-folder", { path: $("#" + id).value, create: !!create });
+    m.className = "msg " + (j.ok ? "ok" : "bad");
+    m.textContent = j.ok ? (j.network ? "✓ Found on the network. Keep the PC signed in to it (Remember my credentials)." : "✓ Looks good.") : j.problem;
+    return j.ok;
+  } catch (e) { m.className = "msg bad"; m.textContent = e.message; return false; }
+}
+
+/* ---------- 1. checks ---------- */
+async function pageChecks() {
+  $("#page").innerHTML = `<h2>Welcome</h2><p class="lede">This sets up Retro Cloud on this PC, which becomes your <b>hub</b>: it keeps
+    everyone's saves in step between their emulators and devices, holds your game library and runs the dashboard. It takes about ten minutes.
+    The hub should be a PC that's always on and signs in by itself.</p><div id="checks"><p class="hint">Looking at this PC…</p></div>${foot(false, true)}`;
+  wireFoot(async () => {
+    if (!ST || !ST.syncthing.running) { alert("Retro Cloud needs Syncthing running on this PC first (see above)."); return false; }
+    if (!ST.pythonOk) { alert("Retro Cloud needs Python 3.10 or newer."); return false; }
+  });
+  await loadStatus();
+}
+async function loadStatus(cfg) {
+  try {
+    ST = await api("/api/status?target=" + encodeURIComponent(A.target));
+    if (cfg !== undefined) ST.syncthing = await api("/api/syncthing", { config: cfg });
+    if (ST.previous && !loadStatus.applied) applyPrevious(ST.previous);
+  } catch (e) { $("#checks").innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; return; }
+  const s = ST.syncthing, row = (ok, title, text) => `<div class="check"><span class="dot ${ok === true ? "ok" : ok === false ? "bad" : "warn"}"></span><div><b>${title}</b><span class="hint">${text}</span></div></div>`;
+  $("#checks").innerHTML =
+    row(ST.pythonOk, `Python ${esc(ST.python)}`, ST.pythonOk ? "Runs the dashboard and some of the bridges." : "Retro Cloud needs Python 3.10 or newer: install it from python.org, then run Setup again.")
+    + row(ST.admin, "Administrator rights", ST.admin ? "Needed once, to open the dashboard's port on your home network." : "Run Setup.bat again and say Yes when Windows asks.")
+    + row(s.running, "Syncthing", s.running ? `Running, device ID <code>${esc(s.id.slice(0, 7))}…</code>. It moves the saves between devices.`
+      : `${esc(s.error || "Not found on this PC.")} Install <a href="https://github.com/Bill-Stewart/SyncthingWindowsSetup/releases" target="_blank" rel="noopener">Syncthing Windows Setup</a>
+         (it starts with Windows), then press Check again. Elsewhere? <a href="#" id="stCfg">Point to its config.xml</a>.`)
+    + row(ST.tailscale.installed || ST.cloudflared ? true : null, "Away from home (optional)", ST.tailscale.name ? `Tailscale is signed in as <code>${esc(ST.tailscale.name)}</code>.`
+      : ST.tailscale.installed ? "Tailscale is installed (not signed in)." : ST.cloudflared ? "cloudflared is installed." : "Neither Tailscale nor cloudflared is installed: that's fine, it's optional (step 4).")
+    + (ST.previous ? row(true, "Already installed", "Your earlier answers are filled in: change what you like and install again. Your saves, accounts and records are kept.") : "")
+    + `<button class="btn" type="button" id="again" style="margin-top:8px">Check again</button>`;
+  $("#again").onclick = () => loadStatus();
+  if ($("#stCfg")) $("#stCfg").onclick = e => { e.preventDefault(); const p = prompt("Path to Syncthing's config.xml:"); if (p) { A.syncthingConfig = p; loadStatus(p); } };
+}
+function applyPrevious(p) {   // running Setup again: fill in what it was given before
+  loadStatus.applied = true;
+  A.saves = p.nasRoot || ""; A.library = (p.library || {}).root || ""; A.toolbox = (p.toolbox || {}).root || "";
+  A.libraryFolders = p.libraryFolders || {}; A.port = p.port || 8790; A.publicUrl = (p.public || {}).url || "";
+  A.access = A.publicUrl ? (A.publicUrl.includes(".ts.net") ? "tailscale" : "cloudflare") : "none";
+  A.syncthingConfig = (p.syncthing || {}).configXml || "";
+  const d = (p.library || {}).devices || {};
+  if (d.PC) { const [user, address] = (d.PC.host || "@").split("@"); A.pc = { on: true, name: d.PC.name, user, address, syncthing: d.PC.syncthing || "",
+    gamesFolder: Object.values(d.PC.systems || {})[0]?.replace(/\/[^/]+$/, "") || "" }; }
+  if (d.PHONE) A.phone = { on: true, name: d.PHONE.name, serial: (p.adbPhone || {}).serial || "", syncthing: (p.adbPhone || {}).device || "" };
+  if (d.HANDHELD) A.handheld = { on: true, name: d.HANDHELD.name, address: (d.HANDHELD.share || "").replace(/^\\\\|\\share$/g, ""), syncthing: d.HANDHELD.syncthing || "" };
+  const n3 = (p.extraDevices || []).find(x => x.type === "n3ds");
+  if (n3) A.n3ds = { on: true, name: n3.label, address: n3.address || "" };
+  A.appFingerprints = ((p.androidApp || {}).fingerprints || []).join("\n");
+}
+
+/* ---------- 2. folders ---------- */
+function pageFolders() {
+  $("#page").innerHTML = `<h2>Where things go</h2><p class="lede">Each of these can be on this PC or on a NAS (a network share such as
+    <code>\\\\nas\\retro</code>). Retro Cloud never moves or renames your games.</p>
+    ${folderField("fTarget", "Install Retro Cloud in", A.target, "The program and its records (dashboard, bridges, logs). On this PC.")}
+    ${folderField("fSaves", "Keep the saves in", A.saves, "One folder per console is made inside it, plus backups. Made if it isn't there yet. Back this folder up.")}
+    ${folderField("fLib", "Your ROM library", A.library, "The folder that holds one folder per console. Optional, but the ROMs tab, game sending and play in the browser need it.")}
+    <div id="libMap"></div>
+    ${folderField("fTool", "Toolbox downloads", A.toolbox, "BIOS files, the Android app and helper scripts people can download from the dashboard. Made if it isn't there yet.")}
+    ${foot(true, true)}`;
+  wireBrowse();
+  $("#fSaves").onchange = () => { if (!$("#fTool").value.trim() && $("#fSaves").value.trim()) $("#fTool").value = $("#fSaves").value.replace(/[\\/][^\\/]*$/, "") + "\\Toolbox"; };
+  $("#fLib").onchange = () => scanLib();
+  if (A.library) scanLib();
+  wireFoot(async () => {
+    A.target = $("#fTarget").value.trim(); A.saves = $("#fSaves").value.trim(); A.library = $("#fLib").value.trim(); A.toolbox = $("#fTool").value.trim();
+    if (!/^[A-Za-z]:\\/.test(A.target)) { $("#fTargetMsg").className = "msg bad"; $("#fTargetMsg").textContent = "Install it on this PC, e.g. C:\\RetroCloud."; return false; }
+    const ok = [await checkFolder("fSaves", true), !A.library || await checkFolder("fLib"), await checkFolder("fTool", true)];
+    if (ok.includes(false)) return false;
+    document.querySelectorAll("[data-sys]").forEach(s => { A.libraryFolders[s.dataset.sys] = s.value; });
+  });
+}
+async function scanLib() {
+  const box = $("#libMap"), root = $("#fLib").value.trim();
+  if (!root) { box.innerHTML = ""; return; }
+  box.innerHTML = `<p class="hint">Looking at the library…</p>`;
+  try {
+    const j = await api("/api/scan-library", { path: root });
+    const have = Object.keys(A.libraryFolders).length ? A.libraryFolders : j.mapping;
+    box.innerHTML = `<h3>Which folder is which console</h3><p class="hint">Found by the folders' names and what's in them: fix any that are wrong.
+      “None” leaves that console out of the library (you can add its folder later).</p>
+      <table><tr><th>Console</th><th>Its folder in your library</th></tr>${ST.consoles.map(c => `<tr><td>${esc(c.name)}</td><td><select data-sys="${c.id}">
+        <option value="">None</option>${j.folders.map(f => `<option value="${esc(f.name)}" ${have[c.id] === f.name ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></td></tr>`).join("")}</table>`;
+  } catch (e) { box.innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; }
+}
+
+/* ---------- 3. you ---------- */
+function pageYou() {
+  const has = ST && ST.hasAdmin;
+  $("#page").innerHTML = `<h2>Your account</h2>${has ? `<p class="lede">This hub already has its admin account, so nothing to do here. (Forgot the
+    password? <code>python tools\\people.py reset --email you@example.com</code> on the hub.)</p>` : `<p class="lede">The first account is the
+    <b>admin</b>: it can add people and devices and sees everything that was here before anyone else joined. Everyone else signs in with their own account and only ever sees their own saves.</p>
+    <div class="field"><label for="aName">Your name</label><input type="text" id="aName" value="${esc(A.adminName)}" autocomplete="name"></div>
+    <div class="field"><label for="aEmail">Email (what you sign in with; nothing is ever sent to it)</label><input type="email" id="aEmail" value="${esc(A.adminEmail)}" autocomplete="email"></div>
+    <div class="field"><label for="aPw">Password</label><input type="password" id="aPw" autocomplete="new-password"><div class="msg" id="aPwMsg"></div>
+      <span class="hint">At least 10 characters; a few ordinary words together works well. Checked against known data leaks without sending it anywhere (only the first 5 characters of its fingerprint).</span></div>
+    <div class="field"><label for="aPw2">The same password again</label><input type="password" id="aPw2" autocomplete="new-password"></div>`}
+    ${foot(true, true)}`;
+  wireFoot(async () => {
+    if (has) return true;
+    A.adminName = $("#aName").value.trim(); A.adminEmail = $("#aEmail").value.trim();
+    const pw = $("#aPw").value, m = $("#aPwMsg");
+    if (!A.adminName || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.adminEmail)) { m.className = "msg bad"; m.textContent = "Give your name and email address."; return false; }
+    if (pw !== $("#aPw2").value) { m.className = "msg bad"; m.textContent = "The two passwords aren't the same."; return false; }
+    const j = await api("/api/password", { password: pw });
+    if (j.problem) { m.className = "msg bad"; m.textContent = j.problem; return false; }
+    A.adminPassword = pw;
+  });
+}
+
+/* ---------- 4. away from home ---------- */
+function pageAway() {
+  $("#page").innerHTML = `<h2>Away from home</h2><p class="lede">At home everyone reaches the dashboard on your network. To use it (and play in the
+    browser, and sync a 3DS) from anywhere, give it a public address. The dashboard only answers people who sign in (docs/remote-access.md explains how it works).</p>
+    <div class="choice">
+      <label><input type="radio" name="acc" value="none" ${A.access === "none" ? "checked" : ""}><b>Home only</b><br><span class="hint">Add one later by running Setup again.</span></label>
+      <label><input type="radio" name="acc" value="tailscale" ${A.access === "tailscale" ? "checked" : ""}><b>Tailscale Funnel</b><br><span class="hint">Free, nothing to buy. Gives you https://<i>this-pc</i>.<i>your-tailnet</i>.ts.net.</span></label>
+      <label><input type="radio" name="acc" value="cloudflare" ${A.access === "cloudflare" ? "checked" : ""}><b>Cloudflare Tunnel</b><br><span class="hint">Free, with your own domain (e.g. retro.example.com).</span></label>
+    </div><div id="accMore"></div>${foot(true, true)}`;
+  const draw = () => {
+    A.access = document.querySelector("[name=acc]:checked").value;
+    const box = $("#accMore");
+    if (A.access === "tailscale") {
+      box.innerHTML = `<h3>Tailscale Funnel</h3><ol class="hint"><li>Install <a href="https://tailscale.com/download/windows" target="_blank" rel="noopener">Tailscale</a> on this PC and sign in.</li>
+        <li>Turn on HTTPS certificates and Funnel for your tailnet (the Tailscale admin console asks the first time; the button below tells you if it's needed).</li>
+        <li>Press <b>Turn on Funnel</b>: it serves the dashboard's public door (port 8791 on this PC only) on your tailnet name.</li></ol>
+        <div class="row"><button class="btn primary" type="button" id="tsGo">Turn on Funnel</button><span class="msg" id="tsMsg"></span></div>
+        <div class="field"><label for="pubUrl">Public address</label><input type="text" id="pubUrl" value="${esc(A.publicUrl)}" placeholder="https://hub.example-tailnet.ts.net"></div>`;
+      $("#tsGo").onclick = async () => { $("#tsMsg").className = "msg"; $("#tsMsg").textContent = "Asking Tailscale…";
+        try { const j = await api("/api/tailscale", { port: 8791 }); $("#pubUrl").value = j.url; $("#tsMsg").className = "msg ok"; $("#tsMsg").textContent = "✓ Funnel is on."; }
+        catch (e) { $("#tsMsg").className = "msg bad"; $("#tsMsg").textContent = e.message; } };
+    } else if (A.access === "cloudflare") {
+      box.innerHTML = `<h3>Cloudflare Tunnel</h3><ol class="hint"><li>Add your domain to Cloudflare (free plan), then open <b>Zero Trust → Networks → Tunnels</b> and create a tunnel (type Cloudflared).</li>
+        <li>Install the connector on this PC with the command Cloudflare shows (<code>cloudflared service install &lt;token&gt;</code>, in an administrator terminal).</li>
+        <li>Add a <b>public hostname</b> (e.g. <code>retro.example.com</code>) with service <b>HTTP</b> and URL <code>127.0.0.1:8791</code>.</li>
+        <li>Type that address below.</li></ol>
+        <div class="field"><label for="pubUrl">Public address</label><input type="text" id="pubUrl" value="${esc(A.publicUrl)}" placeholder="https://retro.example.com"></div>
+        <p class="hint">Cloudflare limits uploads through it to 100 MB each: big games are best added at home.</p>`;
+    } else box.innerHTML = "";
+  };
+  document.querySelectorAll("[name=acc]").forEach(r => r.onchange = draw);
+  draw();
+  wireFoot(async () => {
+    A.publicUrl = A.access === "none" ? "" : ($("#pubUrl").value || "").trim().replace(/\/+$/, "");
+    if (A.access !== "none" && !/^https:\/\/[^/\s]+$/.test(A.publicUrl)) { alert("Give the public address as https://name (no path), or choose Home only."); return false; }
+  });
+}
+
+/* ---------- 5. devices the hub reaches directly ---------- */
+function devOpt(k, title, text, fields) {
+  return `<div class="opt"><label><input type="checkbox" data-on="${k}" ${A[k].on ? "checked" : ""}> ${title}</label><div class="hint">${text}</div>
+    <div class="more" data-more="${k}" ${A[k].on ? "" : "hidden"}>${fields}</div></div>`;
+}
+const tf = (k, f, label, ph) => `<div class="field"><label>${label}</label><input type="text" data-k="${k}" data-f="${f}" value="${esc(A[k][f])}" placeholder="${esc(ph || "")}"></div>`;
+function pageDevices() {
+  $("#page").innerHTML = `<h2>Your devices</h2><p class="lede">Every device syncs its saves through Syncthing: you add those from the dashboard
+    (<b>Add a device</b>) once it's running, and so does everyone else. Here you can also let the hub <b>copy games</b> to some of yours
+    directly, all optional and changeable later by running Setup again.</p>
+    ${devOpt("pc", "A Windows PC (over SSH)", "Games go straight into its game folders, with Steam shortcuts if you like. After installing, run <b>Let the hub copy games to this PC</b> from the dashboard's Toolbox on that PC.",
+      tf("pc", "name", "Its name") + tf("pc", "address", "Its address on your network", "192.168.50.20 or my-pc") + tf("pc", "user", "The Windows user name you sign in to it with", ST && ST.user || "")
+      + tf("pc", "gamesFolder", "Its games folder (one folder per console inside, named like your library's)", "D:/Games") + tf("pc", "syncthing", "Its Syncthing device ID (optional)", "Syncthing → Actions → Show ID"))}
+    ${devOpt("phone", "Your Android phone (over ADB)", "Lets the hub carry the saves Android hides from Syncthing (Dolphin's GameCube saves) and copy games. Needs Wireless debugging paired once with this PC (docs/devices.md).",
+      tf("phone", "name", "Its name") + tf("phone", "serial", "Its ADB serial (adb devices shows it)", "") + tf("phone", "syncthing", "Its Syncthing device ID", ""))}
+    ${devOpt("handheld", "A Knulli / Batocera / ROCKNIX handheld (over its file share)", "Games and box art go straight into its /roms folders.",
+      tf("handheld", "name", "Its name") + tf("handheld", "address", "Its address on your network", "192.168.50.30") + tf("handheld", "syncthing", "Its Syncthing device ID (optional)", ""))}
+    ${devOpt("n3ds", "A Nintendo 3DS (homebrew, on your Wi-Fi)", "Saves sync with the 3DS itself, and games install over the air (needs ftpd and the Retro Cloud module, docs/devices.md).",
+      tf("n3ds", "name", "Its name") + tf("n3ds", "address", "Its address on your network (give it a fixed one in your router)", "192.168.50.40"))}
+    ${foot(true, true)}`;
+  document.querySelectorAll("[data-on]").forEach(c => c.onchange = () => { A[c.dataset.on].on = c.checked; document.querySelector(`[data-more="${c.dataset.on}"]`).hidden = !c.checked; });
+  wireFoot(async () => {
+    document.querySelectorAll("[data-k]").forEach(i => { A[i.dataset.k][i.dataset.f] = i.value.trim(); });
+    const need = [["pc", ["address", "user", "gamesFolder"]], ["phone", ["serial", "syncthing"]], ["handheld", ["address"]], ["n3ds", ["address"]]];
+    for (const [k, fs] of need) if (A[k].on && fs.some(f => !A[k][f])) { alert("Fill in every field for the devices you ticked (or untick them)."); return false; }
+  });
+}
+
+/* ---------- 6. extras ---------- */
+function pageExtras() {
+  $("#page").innerHTML = `<h2>Extras</h2><p class="lede">All optional.</p>
+    <div class="field"><label for="sgdb">SteamGridDB API key</label><input type="text" id="sgdb" value="${esc(A.steamGridDbKey)}" placeholder="from steamgriddb.com → Preferences → API">
+      <span class="hint">For the logos on each game's cartridge. Stays on this PC.</span></div>
+    <div class="field"><label for="cores">Browser cores with RetroAchievements</label><input type="text" id="cores" value="${esc(A.coresZip || (ST && ST.coresZip) || "")}" placeholder="retro-cloud-browser-cores.zip from the project's Releases page">
+      <span class="hint">So achievements unlock while playing in the browser. Put the zip beside Setup.bat (it's found by itself) or give its path. Without it, games still play in the browser.</span></div>
+    <div class="field"><label for="fps">Android app signing fingerprints</label><textarea id="fps" rows="2" placeholder="AA:BB:…">${esc(A.appFingerprints)}</textarea>
+      <span class="hint">Only if you build the Retro Cloud Android app yourself (android/README.md): its key's SHA-256, so it opens without an address bar.</span></div>
+    <div class="field"><label for="port">Dashboard port</label><input type="number" id="port" value="${A.port}" min="1024" max="65535" style="max-width:160px"></div>
+    ${foot(true, true, "Review")}`;
+  wireFoot(async () => { A.coresZip = $("#cores").value.trim(); A.steamGridDbKey = $("#sgdb").value.trim(); A.appFingerprints = $("#fps").value.trim(); A.port = Number($("#port").value) || 8790; });
+}
+
+/* ---------- 7. review and install ---------- */
+function pageInstall() {
+  const devs = ["pc", "phone", "handheld", "n3ds"].filter(k => A[k].on).map(k => A[k].name).join(", ") || "None (add them from the dashboard)";
+  const libs = Object.entries(A.libraryFolders).filter(([, v]) => v).length;
+  $("#page").innerHTML = `<h2>Ready to install</h2><dl class="sum">
+    <dt>Installed in</dt><dd>${esc(A.target)}</dd><dt>Saves</dt><dd>${esc(A.saves)}</dd>
+    <dt>ROM library</dt><dd>${A.library ? `${esc(A.library)} (${libs} consoles)` : "None yet"}</dd><dt>Toolbox</dt><dd>${esc(A.toolbox)}</dd>
+    <dt>Admin</dt><dd>${ST && ST.hasAdmin ? "Already made" : esc(A.adminName + " · " + A.adminEmail)}</dd>
+    <dt>Away from home</dt><dd>${A.publicUrl ? esc(A.publicUrl) : "Home only"}</dd><dt>Devices the hub reaches</dt><dd>${esc(devs)}</dd></dl>
+    <div id="prog"></div>
+    <div class="foot"><button class="btn" type="button" id="back">Back</button><button class="btn primary" type="button" id="inst">Install</button></div>`;
+  $("#back").onclick = () => go(step - 1);
+  $("#inst").onclick = async () => {
+    $("#inst").disabled = true; $("#back").disabled = true;
+    $("#prog").innerHTML = `<pre class="log" id="log">Starting…</pre>`;
+    try { await api("/api/install", A); A.adminPassword = ""; } catch (e) { $("#log").textContent = e.message; $("#inst").disabled = false; $("#back").disabled = false; return; }
+    const poll = async () => {
+      const j = await api("/api/progress");
+      $("#log").textContent = j.lines.join("\n"); $("#log").scrollTop = 1e9;
+      if (!j.done) return setTimeout(poll, 1000);
+      if (j.error) { $("#back").disabled = false; $("#inst").disabled = false; $("#inst").textContent = "Try again"; return; }
+      $("#prog").insertAdjacentHTML("beforeend", `<div class="check" style="margin-top:14px"><span class="dot ok"></span><div><b>Retro Cloud is running</b>
+        <span class="hint">Sign in, then <b>Add a device</b> for each phone, PC or handheld. Everyone else gets their own account from the Users tab.
+        On your other devices the dashboard is at <code>http://&lt;this PC's address&gt;:${A.port}/</code>${A.publicUrl ? ` or <code>${esc(A.publicUrl)}</code>` : ""}.</span>
+        <div style="margin-top:10px"><a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener" style="text-decoration:none">Open the dashboard</a></div></div></div>`);
+      $("#inst").hidden = true; $("#back").hidden = true;
+    };
+    poll();
+  };
+}
+
+const PAGES = [pageChecks, pageFolders, pageYou, pageAway, pageDevices, pageExtras, pageInstall];
+go(0);
+</script>
+</body>
+</html>

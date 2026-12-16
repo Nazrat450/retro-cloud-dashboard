@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup guide · Retro Cloud</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 3h17l5 5v21H5z' fill='%237d55c7'/%3E%3Crect x='8' y='11' width='16' height='13' rx='2' fill='%23efeaf8'/%3E%3C/svg%3E">
+<style>
+/* The setup guide, drawn as the Retro Cloud Redesign page draws it: numbered steps on cards, the dashboard's fonts and
+   colours (dark is the design; a light system theme gets the same layout), a strip in your colour along the top. */
+@font-face { font-family: "Inter"; font-weight: 400 700; font-display: swap; src: url("/fonts/inter.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: swap; src: url("/fonts/chakra-petch-600.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("/fonts/chakra-petch-700.woff2") format("woff2"); }
+:root {
+  color-scheme: dark;
+  --bg: #0e0c14; --panel: rgba(28,25,38,.82); --panel-2: #221f2e; --raise: rgba(255,255,255,.05); --ink: #ece8f6; --soft: #cfc8e2; --muted: #8d86a1;
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.13); --accent: #9b7be0; --accent-2: #c4a8ff; --accent-soft: rgba(155,123,224,.2);
+  --me: #9b7be0; --warn: #f0b95a; --shadow: 0 8px 22px rgba(0,0,0,.4);
+  --display: "Chakra Petch", system-ui, sans-serif; --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: light) { :root {
+  color-scheme: light;
+  --bg: #f3f1f8; --panel: #ffffff; --panel-2: #f1eef8; --raise: rgba(30,20,60,.045); --ink: #1d1a29; --soft: #3b3550; --muted: #6a6478;
+  --line: rgba(30,20,60,.1); --line-2: rgba(30,20,60,.16); --accent: #7d55c7; --accent-2: #6a44b3; --accent-soft: rgba(125,85,199,.13); --warn: #9a6104; --shadow: 0 8px 20px rgba(40,20,80,.14);
+}}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font: 15px/1.6 var(--body); padding-inline: 16px; padding-block: 0 72px; border-top: 3px solid var(--me);
+  background: radial-gradient(1100px 480px at 12% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%), radial-gradient(900px 420px at 95% 0%, rgba(107,156,240,.12), transparent 60%), var(--bg); background-repeat: no-repeat; }
+.page { max-width: 820px; margin: 0 auto; }
+header { padding-block: 28px 10px; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--soft); text-decoration: none; }
+.back:hover { color: var(--accent-2); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
+h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 700; line-height: 1.05; margin: 20px 0 10px; }
+.lede { font-size: 16px; color: var(--soft); max-width: 62ch; margin: 0; }
+section { margin-top: 14px; padding: 16px 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+h2 { font-size: 20px; font-weight: 600; margin: 0 0 6px; display: flex; gap: 14px; align-items: center; }
+h2 .n { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-2); display: grid; place-items: center; font: 700 16px var(--display); flex: none; }
+section > p, li { max-width: 66ch; }
+p { margin: 8px 0; }
+ol, ul { padding-left: 22px; margin: 8px 0; }
+li { margin: 6px 0; }
+b { font-weight: 600; }
+.card { background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 14px; }
+.addr { font: 600 16px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; color: var(--accent-2); }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
+.kbd { display: inline-block; font: 600 12px/1 var(--body); border: 1px solid var(--line-2); border-radius: 5px; padding: 3px 6px; color: var(--muted); }
+figure { margin: 16px 0 0; }
+figure img { max-width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line-2); box-shadow: var(--shadow); background: #0e0c14; }
+figure.small img { max-width: 420px; }
+figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.tip { padding: 10px 12px; border-radius: 11px; background: var(--raise); border: 1px solid var(--line); font-size: 13.5px; color: var(--soft); margin-top: 14px; }
+.toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 22px; }
+.toc a { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; color: inherit; text-decoration: none; font-weight: 600; font-size: 14.5px; }
+.toc a span { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-2); display: grid; place-items: center; font: 700 13px var(--display); flex: none; }
+.toc a:hover { border-color: color-mix(in srgb, var(--accent-2) 45%, transparent); }
+a { color: var(--accent-2); }
+h3 { font-size: 17px; font-weight: 600; margin: 24px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.kinds a { font-size: 13.5px; text-decoration: none; border: 1px solid var(--line); background: var(--raise); border-radius: 999px; padding: 6px 12px; color: var(--soft); }
+.kinds a:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+@media (max-width: 560px) { h2 { font-size: 18px; } section { padding: 14px; } }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <a class="back" href="/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to your saves</a>
+  <h1>Your saves on every device, set up in about 20 minutes</h1>
+  <p class="lede">Retro Cloud keeps your game saves in step between all your devices (PCs, phones, handhelds, a Steam Deck, a 3DS): play on one, carry on from the same save on another. Your saves are yours only; nobody else sees them.</p>
+  <nav class="toc" aria-label="Steps">
+    <a href="#signin"><span>1</span>Signing in</a>
+    <a href="#devices"><span>2</span>Add your devices</a>
+    <a href="#emulators"><span>3</span>Point your emulators</a>
+    <a href="#pool"><span>4</span>Games: get and add</a>
+    <a href="#help"><span>5</span>If something's not right</a>
+  </nav>
+  <nav class="kinds" aria-label="Devices">
+    <a href="#android">Android</a><a href="#windows">Windows</a><a href="#mac">Mac</a><a href="#linux">Linux</a><a href="#deck">Steam Deck</a><a href="#handheld">Linux handheld</a><a href="#threeds">3DS</a><a href="#ios">iPhone / iPad</a>
+  </nav>
+</header>
+
+<section id="signin">
+  <h2><span class="n">1</span>Signing in</h2>
+  <p>This address works anywhere, on Wi-Fi or mobile data:</p>
+  <div class="card"><div class="addr" data-fill="addr">this page's address</div></div>
+  <ul>
+    <li>You sign in with <b data-fill="email">your email</b> and your password.</li>
+    <li>The first time, you sign in with a temporary password and choose your own straight away: at least 12 characters. A few ordinary words together works well.</li>
+    <li><b>Remember me on this device</b> keeps you signed in there for 30 days. Leave it off on a shared or borrowed computer: then you're signed out when the browser closes, or after 12 hours unused.</li>
+    <li>Typing a password on a handheld or a TV is fiddly: choose <b>Sign in with another device</b> instead and type just your email. It shows a 4-digit code; on your phone or computer, where you're already signed in, Retro Cloud asks whether to let that device in. Approve it only if it shows the same code. Requests end after 5 minutes.</li>
+    <li>To sign out, use the <b>Sign out</b> button at the top, next to your name.</li>
+    <li>Forgotten it? Ask the person who made your account to reset it. After 5 wrong tries, signing in pauses for 15 minutes.</li>
+  </ul>
+  <figure class="small"><img src="/guide/login.webp" alt="The sign-in page, with Remember me on this device" width="410" height="592" loading="lazy"></figure>
+  <figure><img src="/guide/first.webp" alt="Your page after signing in, asking you to add a device" width="640" height="792" loading="lazy">
+    <figcaption>Your page, in your colour, with your name in the top corner. Until you add a device it asks which one to connect first.</figcaption></figure>
+</section>
+
+<section id="devices">
+  <h2><span class="n">2</span>Add your devices</h2>
+  <p>Open the menu under your name → <b>Add a device</b> and pick the kind. Every device except a 3DS needs one app, <b>Syncthing</b>, which moves your saves; nothing else is installed. Add as many as you like.</p>
+  <p>On a PC, Mac or handheld it's the same three steps: <b>install Syncthing</b> → <b>add Retro Cloud to it</b> with the code on the page (leave <b>Auto Accept</b> off) → <b>tap "This is mine"</b> when it shows up on Retro Cloud (you type the first 7 characters of its ID, to show it's yours), then pick which consoles' saves it gets and <a href="#roms-where">where games you send it go</a>. Android devices are set up by the Retro Cloud app instead.</p>
+  <figure><img src="/guide/add.webp" alt="The Add a device window listing every kind of device" width="640" height="792" loading="lazy"></figure>
+
+  <h3 id="android">Android phone, tablet or handheld</h3>
+  <p>Phones (folding ones too, like the Galaxy Fold), tablets, and Android handhelds like the Retroid Pocket Duo, AYN Odin or Anbernic's Android models.</p>
+  <ol>
+    <li>Install <b>Syncthing-Fork</b> from <a href="https://github.com/Catfriend1/syncthing-android/releases/latest" target="_blank" rel="noopener">its GitHub page</a> or <a href="https://f-droid.org/packages/com.github.catfriend1.syncthingfork/" target="_blank" rel="noopener">F-Droid</a> and open it once.</li>
+    <li>Install the <b>Retro Cloud</b> app from the <b>Toolbox</b> (top bar → Android) and sign in.</li>
+    <li>In the Retro Cloud app: <b>This device</b> → <b>Set up this device</b>. Pick where Retro Cloud lives (internal storage is best), paste Syncthing-Fork's key when it asks (Syncthing-Fork → Settings → Syncthing Options → <b>Syncthing API Key</b>), and it does the rest: a <b>Retro Cloud</b> folder with <b>Games</b> and <b>Saves</b>, one folder per console, every folder added in Syncthing in exactly the right place, and the device added to your account. No code to type.</li>
+    <li>Follow its checklist: it opens each emulator and shows the one setting to change, then ticks the console off once a save lands in its folder.</li>
+  </ol>
+  <div class="tip">Use RetroArch from <a href="https://www.retroarch.com/?page=platforms" target="_blank" rel="noopener">retroarch.com</a>, not the Play Store: the Play Store copy keeps its saves where no other app can reach them. The app warns you if it finds that one.</div>
+  <p class="hint">No Retro Cloud app on it? Add a device → the Android kind → <b>Set it up by hand instead</b>: add Retro Cloud in Syncthing-Fork with <b>Auto accept</b> off, tap <b>This is mine</b>, then accept each folder at its emulator's save folder.</p>
+
+  <h3 id="windows">Windows PC</h3>
+  <ol>
+    <li>Install <a href="https://github.com/Bill-Stewart/SyncthingWindowsSetup/releases/latest" target="_blank" rel="noopener">Syncthing Windows Setup</a>. It starts with Windows and runs in the background.</li>
+    <li>Open <span class="mono">http://127.0.0.1:8384</span>, click <b>Add Remote Device</b>, paste the code and name it <b>Retro Cloud</b>. Leave <b>Auto Accept</b> off. Save.</li>
+    <li>On Retro Cloud, type the first 7 characters of its ID (<b>Actions</b> → <b>Show ID</b>) and tap <b>This is mine</b>. Pick its consoles, then <b>Connect it</b>.</li>
+    <li>Choose its <b>Retro Cloud folder</b> (for example <span class="mono">D:\Retro Cloud</span>) and download the setup made for that PC. Run it there: it makes <b>Games</b>, <b>Saves</b> and <b>Emulators</b> folders, adds them in Syncthing, finds or downloads each emulator, and points its saves at its Saves folder. The PC's <b>Setup check</b> (click it on the Saves tab) then shows a tick per console.</li>
+  </ol>
+  <figure><img src="/guide/pc.webp" alt="Adding a PC: paste the code" width="740" height="462" loading="lazy"></figure>
+
+  <h3 id="mac">Mac</h3>
+  <ol>
+    <li>Install <a href="https://github.com/syncthing/syncthing-macos/releases/latest" target="_blank" rel="noopener">Syncthing for macOS</a> and open it; it lives in the menu bar and starts when you log in. Choose <b>Open</b> from its menu-bar icon.</li>
+    <li>Then <b>Add Remote Device</b>, paste the code, name it <b>Retro Cloud</b>, leave <b>Auto Accept</b> off, Save, and <b>This is mine</b> on Retro Cloud.</li>
+    <li>Each save folder is then offered: <b>Add</b> each one with its <b>Folder Path</b> set to that console's emulator save folder.</li>
+  </ol>
+
+  <h3 id="linux">Linux PC</h3>
+  <ol>
+    <li>Install <b>Syncthing</b> from your software store or packages (for example <span class="mono">sudo apt install syncthing</span>) and start it with each login: <span class="mono">systemctl --user enable --now syncthing</span>.</li>
+    <li>Open <span class="mono">http://127.0.0.1:8384</span> and carry on as for a Mac: Auto Accept off, then add each offered folder at its emulator's save folder.</li>
+  </ol>
+
+  <h3 id="deck">Steam Deck</h3>
+  <ol>
+    <li>In <b>Desktop Mode</b>, open <b>Discover</b> and install <b>SyncThingy</b>. It runs Syncthing in the background and starts by itself, in Game Mode too.</li>
+    <li>Open <span class="mono">http://127.0.0.1:8384</span> in the browser and carry on as for a Mac: Auto Accept off, then add each offered folder at its emulator's save folder.</li>
+    <li>Using EmuDeck? Its saves live under <span class="mono">~/Emulation/saves</span>, one folder per emulator: add each offered folder there, and put the Retro Cloud ROMs folder at <span class="mono">~/Emulation/roms</span> so games land where EmuDeck looks.</li>
+  </ol>
+
+  <h3 id="handheld">Linux handheld (Knulli, Batocera, ROCKNIX)</h3>
+  <p>Anbernic RG35XX and similar handhelds have Syncthing built in.</p>
+  <ol>
+    <li>Switch it on: <b>Knulli / Batocera:</b> main menu → <b>System settings</b> → <b>Services</b> → <b>Syncthing</b>. <b>ROCKNIX:</b> <b>Settings</b> → <b>Network</b> → <b>Syncthing</b>.</li>
+    <li>Find the handheld's address in its network settings, and on a phone or PC open <span class="mono">http://&lt;that address&gt;:8384</span>.</li>
+    <li><b>Add Remote Device</b>, paste the code, name it <b>Retro Cloud</b>, and leave <b>Auto Accept</b> off. Save, then <b>This is mine</b> on Retro Cloud.</li>
+    <li>Each save folder is then offered: click <b>Add</b> on each and set its <b>Folder Path</b> to the handheld's saves for that console. On Knulli and Batocera that's <span class="mono">/userdata/saves/&lt;console&gt;</span>, for example <span class="mono">/userdata/saves/gba</span>.</li>
+  </ol>
+
+  <h3 id="threeds">Nintendo 3DS</h3>
+  <p>No app here: a few files on its SD card. You need Luma3DS 13.5, a way to put the SD card in a PC, and Wi-Fi. <b>Add a 3DS</b> walks you through it with a list that ticks itself off:</p>
+  <ol>
+    <li>Check Luma: hold <span class="kbd">SELECT</span> while turning on; the top line should say <b>v13.5</b>.</li>
+    <li><b>Download the 3DS files</b>: a small zip made for that 3DS only, with its own key. Don't share it.</li>
+    <li>3DS off, SD card out (New 3DS: under the back cover, two small screws), unzip onto the top level of the card, next to <span class="mono">Nintendo 3DS</span>. Choose <b>Replace</b> if asked.</li>
+    <li>Card back in. Hold <span class="kbd">SELECT</span> while turning on, tick <b>Enable loading external FIRMs and modules</b>, press <span class="kbd">START</span>.</li>
+    <li>Leave it on Wi-Fi on the HOME Menu for a minute. <span class="kbd">L</span> + <span class="kbd">Down</span> + <span class="kbd">SELECT</span> → <b>Retro Cloud</b> shows <b>Connected</b>.</li>
+  </ol>
+  <figure><img src="/guide/3ds.webp" alt="The Add a 3DS page" width="740" height="534" loading="lazy"></figure>
+  <div class="tip">If the 3DS doesn't start after that: hold SELECT while turning it on, untick the setting, press START. It's back to how it was.</div>
+
+  <h3 id="ios">iPhone and iPad</h3>
+  <p>Not yet: iOS doesn't let Syncthing run in the background, so saves can't sync by themselves. If you'd use it, say so with <b>Suggest an emulator</b> on the Emulators tab.</p>
+</section>
+
+<section id="emulators">
+  <h2><span class="n">3</span>Point your emulators at the new folders</h2>
+  <p>Syncthing makes one folder per console (for example <span class="mono">GBA (mGBA .srm)</span>). Each emulator just needs its save folder set to the matching one.</p>
+  <ul>
+    <li>The <b>Emulators</b> tab lists which emulator to use for each console on a PC, Android, Steam Deck, Linux handheld and 3DS, each with a <b>Get it</b> link.</li>
+    <li>In the emulator's settings, find <b>Save folder</b> (or "Saves directory") and choose the folder with that console's name.</li>
+    <li>Saves from different emulators are converted on the hub, so a PC save and a handheld save of the same game stay as one.</li>
+  </ul>
+  <figure><img src="/guide/emus.webp" alt="The Emulators tab" width="1000" height="900" loading="lazy">
+    <figcaption>Want one that isn't listed? <b>Suggest an emulator</b>: which console, which device, and why. You'll see the answer on this tab.</figcaption></figure>
+  <h3 id="dolphin">GameCube and Wii on Android</h3>
+  <p>On Android these run in <b>RetroArch</b> with its <b>Dolphin</b> core, which saves exactly like Dolphin on a PC. RetroArch picks its own save folder, so these two take one extra step instead of appearing by themselves. After connecting the device, tap <b>Set up GameCube &amp; Wii</b> (or open the device from your devices and tap <b>set up with RetroArch</b> next to GameCube):</p>
+  <ol>
+    <li>Install RetroArch, then <b>Main Menu → Load Core → Download a Core</b> → <b>Nintendo - GameCube / Wii (Dolphin)</b>.</li>
+    <li>In RetroArch, <b>Settings → Directory → Save Files</b> must not be inside <span class="mono">Android/data</span> (Android hides that from Syncthing). <span class="mono">RetroArch/saves</span> is fine.</li>
+    <li>Start any GameCube game once and quit: that makes its save folder. Same with a Wii game if you play Wii.</li>
+    <li>In Syncthing-Fork: <b>Folders → +</b>, label <b>GameCube</b>, the <b>Folder ID</b> shown on Retro Cloud, and as the directory RetroArch's save folder → <b>dolphin-emu → User → GC</b>. Switch on <b>Retro Cloud</b> under Devices and tap ✓. For Wii, the same with the <b>Wii</b> folder next to it.</li>
+  </ol>
+  <p>The page ticks each one off as soon as the hub picks it up.</p>
+  <figure><img src="/guide/dolphin.webp" alt="Set up GameCube and Wii: the steps, the folder IDs and a list that ticks itself off" width="720" height="335" loading="lazy"></figure>
+</section>
+
+<section id="pool">
+  <h2><span class="n">4</span>Games: get them, and add your own</h2>
+  <ul>
+    <li><b>Get a game:</b> the <b>ROMs</b> tab is the shared library. Pick a game and <b>Transfer</b> it to one of your devices. On a phone, PC or handheld it arrives in its <span class="mono">Retro Cloud ROMs</span> folder; a 3DS installs it to the HOME Menu at its next check-in.</li>
+    <li><b>Add your own:</b> put the ROM in your device's <span class="mono">Retro Cloud ROMs</span> folder, in the folder for its console (<span class="mono">GBA</span>, <span class="mono">NDS</span>, <span class="mono">SNES</span>…). It shows under that device on the ROMs tab: open it and choose <b>Back up to the library</b>. It's copied into the library, marked as added by you.</li>
+    <li><b>3DS game cards and installed games:</b> on the ROMs tab, pick your 3DS, open a game and put it on the <b>GodMode9 backup list</b>. On the 3DS, run <b>Retro Cloud backup</b> from GodMode9's Scripts menu; the backup goes to the library at the next check-in.</li>
+    <li><b>A newer version of a game</b> (a ROM hack that's still being made, say): open it on the ROMs tab → <b>Replace with a newer version</b> and pick the new file. It takes the old file's name, so saves keep working, and the old version is kept on the hub. Then tick which of your devices should get the new copy.</li>
+    <li>Anyone can add to the library, or replace a game with a newer version; only the admin can delete or rename what's in it, so nothing you add disappears by accident.</li>
+    <li><b>Friends tab:</b> what everyone else with an account has played lately (their last 5 games and when). They see the same about you; nobody sees anyone else's saves.</li>
+  </ul>
+  <h3 id="roms-where">Choose where your games go</h3>
+  <p>Games you send land in your device's <span class="mono">Retro Cloud ROMs</span> folder, one folder per console inside it. You choose where that folder goes, on any drive or SD card:</p>
+  <ul>
+    <li><b>When you add the device:</b> an Android device's app makes <span class="mono">Retro Cloud/Games</span> itself, and a Windows PC's setup makes <span class="mono">Games</span> in its Retro Cloud folder. Other devices: add the offered <b>Retro Cloud ROMs</b> folder in a folder just for games, never one an emulator saves into.</li>
+    <li><b>Later:</b> open the device from your devices and tap <b>Change where</b> next to <i>Games you send it</i>.</li>
+  </ul>
+  <p>Type where you want them (for example <span class="mono">D:\Games</span>) and the page gives you the exact <b>Folder ID</b> and <b>Folder Path</b>, each with a Copy button. Add the folder in Syncthing on the device with those (on Android, pick the place in Syncthing-Fork's folder picker), tick <b>Retro Cloud</b> on its Sharing tab, and the page ticks itself off. Moving it later? Take the old folder out of Syncthing first (your games stay put), and move them to the new place if you don't want them to download again.</p>
+</section>
+
+<section id="help">
+  <h2><span class="n">5</span>If something's not right</h2>
+  <ul>
+    <li><b>Two different saves of a game</b> (played on two devices before they synced): both are kept and the game's page asks which to keep. Every replaced save is backed up for a week, and a save that looks broken is held back with a warning instead of replacing a good one.</li>
+    <li><b>How your devices are doing:</b> tap your name in the top corner.</li>
+    <li><b>Rename a device, or change what it syncs:</b> open it from your devices.</li>
+    <li><b>Lost a device or gave it away:</b> open it from your devices and choose <b>Remove this device</b>. It stops syncing at once.</li>
+    <li><b>Forgotten your password:</b> ask the person who made your account to reset it.</li>
+  </ul>
+</section>
+</div>
+<script>
+// Turning a phone round can leave the page zoomed in (Chrome keeps its zoom across the turn, up to 2.5x on a Android Phone):
+// back to normal size after each turn. Pinch-zoom still works.
+(() => {
+  const reset = () => {
+    const m = document.querySelector('meta[name="viewport"]');
+    if (!m || !window.visualViewport || Math.abs(visualViewport.scale - 1) < 0.01) return;
+    const was = m.content;
+    m.content = "width=device-width, initial-scale=1, maximum-scale=1";
+    setTimeout(() => { m.content = was; }, 300);
+  };
+  const later = () => setTimeout(reset, 400);
+  if (screen.orientation) screen.orientation.addEventListener("change", later);
+  else window.addEventListener("orientationchange", later);
+})();
+
+"use strict";
+document.querySelectorAll('[data-fill="addr"]').forEach(e => { e.textContent = location.origin; });
+fetch("/api/auth/me").then(r => r.json()).then(j => {
+  if (!j.me) return;
+  document.querySelectorAll('[data-fill="email"]').forEach(e => { e.textContent = j.me.email; });
+  if (j.me.colour) document.documentElement.style.setProperty("--me", j.me.colour);
+}).catch(() => { /* the page reads fine without it */ });
+</script>
+</body>
+</html>

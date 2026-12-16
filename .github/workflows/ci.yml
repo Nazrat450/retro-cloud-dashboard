@@ -1,0 +1,216 @@
+# Started by hand from the Actions tab: the whole test suite, the page scripts, and the Android app's build.
+# "CI passed" at the end is the one check to wait for (or to require on main): it fails if anything before it did.
+#
+# The tests need Windows (the Toolbox .bat scripts, PowerShell bridges, Windows' own encryption for stored keys), so
+# they run on Windows machines, shared out two ways by time (tests/run_all.py --shard: the 3DS bridge suite alone
+# takes as long as all the rest); "Every function tested" then adds up both machines' coverage (--gate). Only what a
+# pull request's changes can affect runs: the Python suites for dashboard/bridge/test/toolbox changes, the PowerShell
+# bridge tests for bridge changes, the app build for android/ changes. Windows minutes count double against the
+# account's Actions minutes, so a run costs roughly 20-30 of them; "Run workflow" (on the Actions tab) runs everything.
+name: CI
+
+on:
+  workflow_dispatch:   # only when started from the Actions tab
+
+concurrency:   # a newer push to the same pull request cancels the run still going
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read   # "What changed" reads the pull request's list of files
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ github.event_name != 'pull_request' || steps.f.outputs.code == 'true' }}
+      bridges: ${{ github.event_name != 'pull_request' || steps.f.outputs.bridges == 'true' }}
+      android: ${{ github.event_name != 'pull_request' || steps.f.outputs.android == 'true' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v4
+        id: f
+        with:
+          filters: |
+            code:
+              - 'dashboard/**'
+              - 'bridges/**'
+              - 'tests/**'
+              - 'toolbox/**'
+              - 'install/**'
+              - 'tools/**'
+              - '.github/workflows/ci.yml'
+            bridges:
+              - 'bridges/**'
+              - 'tests/test-bridges.ps1'
+              - 'tests/fake-adb.ps1'
+              - '.github/workflows/ci.yml'
+            android:
+              - 'android/**'
+              - '.github/workflows/ci.yml'
+
+  syntax:
+    name: Syntax (Python, page scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Python files compile
+        run: python -m compileall -q dashboard bridges tests
+      - name: Page scripts parse
+        run: node tests/check_pages.js
+
+  tests:
+    name: Tests (${{ matrix.shard }} of 2)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'   # what the mini PC runs
+          cache: pip
+          cache-dependency-path: tests/requirements-ci.txt
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: The packages the mini PC has
+        run: python -m pip install -r tests/requirements-ci.txt
+      - name: Syncthing, the version the mini PC runs (the folder tests start one of their own)
+        shell: pwsh
+        run: |
+          $v = 'v2.2.0'; $n = "syncthing-windows-amd64-$v"; $u = "https://github.com/syncthing/syncthing/releases/download/$v"
+          Invoke-WebRequest "$u/$n.zip" -OutFile "$env:RUNNER_TEMP\st.zip"
+          Invoke-WebRequest "$u/sha256sum.txt.asc" -OutFile "$env:RUNNER_TEMP\st-sums.txt"
+          $want = ((Select-String -Path "$env:RUNNER_TEMP\st-sums.txt" -Pattern " $n.zip$").Line -split '\s+')[0]
+          $got = (Get-FileHash "$env:RUNNER_TEMP\st.zip" -Algorithm SHA256).Hash.ToLower()
+          if (-not $want -or $want -ne $got) { throw "the Syncthing download doesn't match its published checksum" }
+          Expand-Archive "$env:RUNNER_TEMP\st.zip" "$env:RUNNER_TEMP\st"
+          New-Item -ItemType Directory "$env:LOCALAPPDATA\Syncthing" -Force | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\st\$n\syncthing.exe" "$env:LOCALAPPDATA\Syncthing\"
+      - name: A temp folder for the tests
+        run: New-Item -ItemType Directory "${{ runner.workspace }}\tmp" -Force | Out-Null
+      - name: Run this machine's share of the suites
+        shell: cmd   # not PowerShell 7: Windows PowerShell started from it (the bridges, the Toolbox scripts) loses Get-FileHash
+        run: python tests/run_all.py --shard ${{ matrix.shard }}/2 --keep out
+        env:
+          PYTHONIOENCODING: utf-8
+          # a temp folder by its full name (the default, C:\Users\RUNNER~1\..., is a short name PowerShell writes out in
+          # full, so the Toolbox scripts' paths wouldn't match the tests' own) and with no "\_" in it (the bridges skip
+          # library folders starting with "_", which the runner's own D:\a\_temp looks like)
+          TEMP: ${{ runner.workspace }}\tmp
+          TMP: ${{ runner.workspace }}\tmp
+      - name: Keep the coverage for "Every function tested"
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tests-${{ matrix.shard }}
+          path: out
+          retention-days: 3
+
+  bridges:
+    name: Tests (PowerShell bridges)
+    needs: changes
+    if: needs.changes.outputs.bridges == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements-ci.txt
+      - name: The packages the mini PC has
+        run: python -m pip install -r tests/requirements-ci.txt
+      - name: A temp folder for the tests
+        run: New-Item -ItemType Directory "${{ runner.workspace }}\tmp" -Force | Out-Null
+      - name: Run the bridge tests
+        shell: cmd   # (see Tests)
+        run: python tests/run_all.py --bridges --keep out
+        env:
+          TEMP: ${{ runner.workspace }}\tmp   # (see Tests)
+          TMP: ${{ runner.workspace }}\tmp
+      - name: Keep the coverage for "Every function tested"
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tests-bridges
+          path: out
+          retention-days: 3
+      - name: Keep the bridges' own logs when something failed
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: bridge-logs
+          path: ${{ runner.workspace }}/tmp/retrocloud-test-*/**/*.*
+          retention-days: 3
+
+  gate:
+    name: Every function tested
+    needs: [changes, tests, bridges]
+    if: always() && needs.changes.outputs.code == 'true' && needs.tests.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: tests-*
+          path: results
+      - name: Add up every machine's coverage
+        run: python tests/run_all.py --gate results/*
+
+  android:
+    name: Android app builds
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.6.0'
+      - name: Build the app (a debug build, so no signing key is needed)
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace -Pretrocloud.host=retrocloud.example.com   # (any address: this only checks it builds)
+
+  passed:
+    name: CI passed
+    needs: [changes, syntax, tests, bridges, gate, android]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Everything that ran passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          needs = json.loads(os.environ["NEEDS"])
+          bad = {k: v["result"] for k, v in needs.items() if v["result"] not in ("success", "skipped")}
+          for k, v in needs.items():
+              print(f"  {k}: {v['result']}")
+          if bad:
+              raise SystemExit("Failed: " + ", ".join(bad))
+          EOF

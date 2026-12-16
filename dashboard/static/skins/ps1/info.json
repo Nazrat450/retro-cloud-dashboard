@@ -1,0 +1,548 @@
+{
+ "name": "Retro Cloud PlayStation",
+ "identifier": "io.retrocloud.app.skin.ps1",
+ "gameTypeIdentifier": "io.retrocloud.app.game.ps1",
+ "representations": {
+  "iphone": {
+   "edgeToEdge": {
+    "portrait": {
+     "assets": {
+      "large": "portrait.png"
+     },
+     "mappingSize": {
+      "width": 390,
+      "height": 520
+     },
+     "items": [
+      {
+       "inputs": [
+        "l2"
+       ],
+       "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 116,
+        "height": 30
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "l1"
+       ],
+       "frame": {
+        "x": 0,
+        "y": 34,
+        "width": 100,
+        "height": 34
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "r2"
+       ],
+       "frame": {
+        "x": 274,
+        "y": 0,
+        "width": 116,
+        "height": 30
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "r1"
+       ],
+       "frame": {
+        "x": 290,
+        "y": 34,
+        "width": 100,
+        "height": 34
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "menu"
+       ],
+       "frame": {
+        "x": 181,
+        "y": 52,
+        "width": 28,
+        "height": 28
+       },
+       "extendedEdges": {
+        "top": 6,
+        "bottom": 16,
+        "left": 10,
+        "right": 10
+       }
+      },
+      {
+       "thumbstick": {
+        "name": "stick.png",
+        "width": 108,
+        "height": 108
+       },
+       "inputs": {
+        "up": "analogStickUp",
+        "down": "analogStickDown",
+        "left": "analogStickLeft",
+        "right": "analogStickRight"
+       },
+       "frame": {
+        "x": 41.0,
+        "y": 127.0,
+        "width": 126,
+        "height": 126
+       },
+       "extendedEdges": {
+        "top": 20,
+        "bottom": 20,
+        "left": 20,
+        "right": 20
+       }
+      },
+      {
+       "inputs": [
+        "triangle"
+       ],
+       "frame": {
+        "x": 270.0,
+        "y": 115.0,
+        "width": 56,
+        "height": 56
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": [
+        "circle"
+       ],
+       "frame": {
+        "x": 317.0,
+        "y": 162.0,
+        "width": 56,
+        "height": 56
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": [
+        "cross"
+       ],
+       "frame": {
+        "x": 270.0,
+        "y": 209.0,
+        "width": 56,
+        "height": 56
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": [
+        "square"
+       ],
+       "frame": {
+        "x": 223.0,
+        "y": 162.0,
+        "width": 56,
+        "height": 56
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": {
+        "up": "up",
+        "down": "down",
+        "left": "left",
+        "right": "right"
+       },
+       "frame": {
+        "x": 27.0,
+        "y": 293.0,
+        "width": 138,
+        "height": 138
+       },
+       "extendedEdges": {
+        "top": 12,
+        "bottom": 12,
+        "left": 12,
+        "right": 12
+       }
+      },
+      {
+       "thumbstick": {
+        "name": "stick.png",
+        "width": 108,
+        "height": 108
+       },
+       "inputs": {
+        "up": "rightAnalogStickUp",
+        "down": "rightAnalogStickDown",
+        "left": "rightAnalogStickLeft",
+        "right": "rightAnalogStickRight"
+       },
+       "frame": {
+        "x": 223.0,
+        "y": 299.0,
+        "width": 126,
+        "height": 126
+       },
+       "extendedEdges": {
+        "top": 20,
+        "bottom": 20,
+        "left": 20,
+        "right": 20
+       }
+      },
+      {
+       "inputs": [
+        "select"
+       ],
+       "frame": {
+        "x": 130,
+        "y": 466,
+        "width": 54,
+        "height": 20
+       },
+       "extendedEdges": {
+        "top": 8,
+        "bottom": 18,
+        "left": 8,
+        "right": 8
+       }
+      },
+      {
+       "inputs": [
+        "start"
+       ],
+       "frame": {
+        "x": 206,
+        "y": 466,
+        "width": 54,
+        "height": 20
+       },
+       "extendedEdges": {
+        "top": 8,
+        "bottom": 18,
+        "left": 8,
+        "right": 8
+       }
+      }
+     ]
+    },
+    "landscape": {
+     "assets": {
+      "large": "landscape.png"
+     },
+     "mappingSize": {
+      "width": 844,
+      "height": 390
+     },
+     "translucent": true,
+     "items": [
+      {
+       "inputs": [
+        "l2"
+       ],
+       "frame": {
+        "x": 0,
+        "y": 10,
+        "width": 118,
+        "height": 32
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "l1"
+       ],
+       "frame": {
+        "x": 0,
+        "y": 48,
+        "width": 104,
+        "height": 34
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "r2"
+       ],
+       "frame": {
+        "x": 726,
+        "y": 10,
+        "width": 118,
+        "height": 32
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "inputs": [
+        "r1"
+       ],
+       "frame": {
+        "x": 740,
+        "y": 48,
+        "width": 104,
+        "height": 34
+       },
+       "extendedEdges": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+       }
+      },
+      {
+       "thumbstick": {
+        "name": "stick-sideways.png",
+        "width": 92,
+        "height": 92
+       },
+       "inputs": {
+        "up": "analogStickUp",
+        "down": "analogStickDown",
+        "left": "analogStickLeft",
+        "right": "analogStickRight"
+       },
+       "frame": {
+        "x": 46.0,
+        "y": 120.0,
+        "width": 104,
+        "height": 104
+       },
+       "extendedEdges": {
+        "top": 20,
+        "bottom": 20,
+        "left": 20,
+        "right": 20
+       }
+      },
+      {
+       "inputs": {
+        "up": "up",
+        "down": "down",
+        "left": "left",
+        "right": "right"
+       },
+       "frame": {
+        "x": 31.0,
+        "y": 243.0,
+        "width": 122,
+        "height": 122
+       },
+       "extendedEdges": {
+        "top": 10,
+        "bottom": 10,
+        "left": 10,
+        "right": 10
+       }
+      },
+      {
+       "inputs": [
+        "triangle"
+       ],
+       "frame": {
+        "x": 727.0,
+        "y": 102.0,
+        "width": 50,
+        "height": 50
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": [
+        "circle"
+       ],
+       "frame": {
+        "x": 768.0,
+        "y": 143.0,
+        "width": 50,
+        "height": 50
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": [
+        "cross"
+       ],
+       "frame": {
+        "x": 727.0,
+        "y": 184.0,
+        "width": 50,
+        "height": 50
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "inputs": [
+        "square"
+       ],
+       "frame": {
+        "x": 686.0,
+        "y": 143.0,
+        "width": 50,
+        "height": 50
+       },
+       "extendedEdges": {
+        "top": 5,
+        "bottom": 5,
+        "left": 5,
+        "right": 5
+       }
+      },
+      {
+       "thumbstick": {
+        "name": "stick-sideways.png",
+        "width": 92,
+        "height": 92
+       },
+       "inputs": {
+        "up": "rightAnalogStickUp",
+        "down": "rightAnalogStickDown",
+        "left": "rightAnalogStickLeft",
+        "right": "rightAnalogStickRight"
+       },
+       "frame": {
+        "x": 694.0,
+        "y": 252.0,
+        "width": 104,
+        "height": 104
+       },
+       "extendedEdges": {
+        "top": 20,
+        "bottom": 20,
+        "left": 20,
+        "right": 20
+       }
+      },
+      {
+       "inputs": [
+        "select"
+       ],
+       "frame": {
+        "x": 332,
+        "y": 354,
+        "width": 64,
+        "height": 24
+       },
+       "extendedEdges": {
+        "top": 8,
+        "bottom": 8,
+        "left": 8,
+        "right": 8
+       }
+      },
+      {
+       "inputs": [
+        "start"
+       ],
+       "frame": {
+        "x": 448,
+        "y": 354,
+        "width": 64,
+        "height": 24
+       },
+       "extendedEdges": {
+        "top": 8,
+        "bottom": 8,
+        "left": 8,
+        "right": 8
+       }
+      },
+      {
+       "inputs": [
+        "menu"
+       ],
+       "frame": {
+        "x": 392,
+        "y": 10,
+        "width": 60,
+        "height": 24
+       },
+       "extendedEdges": {
+        "top": 8,
+        "bottom": 8,
+        "left": 8,
+        "right": 8
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

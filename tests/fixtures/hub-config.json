@@ -1,0 +1,215 @@
+{
+  "_note": "A made-up hub for the tests (tests/run_all.py points every test at it with RC_HUB_CONFIG): the shape of a real hub's data/hub-config.json, with devices of every kind. None of it is anyone's real setup.",
+  "port": 8790,
+  "public": {
+    "port": 8791,
+    "url": "https://retrocloud.tail1234.ts.net"
+  },
+  "nasRoot": "//NAS/Share/CloudSaves",
+  "backupRoot": "//NAS/Share/CloudSaves/_backups",
+  "syncthing": {
+    "url": "http://127.0.0.1:8384",
+    "configXml": "C:/Users/you/AppData/Local/Syncthing/config.xml"
+  },
+  "androidApp": {
+    "fingerprints": [
+      "00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"
+    ]
+  },
+  "toolbox": {
+    "root": "//NAS/Share/Toolbox"
+  },
+  "devices": {
+    "PCPCPC2-PCPCPC3-PCPCPC4-PCPCPC5-PCPCPC6-PCPCPC7-PCPCPCA-PCPCPCB": {
+      "label": "Gaming PC",
+      "type": "pc"
+    },
+    "KNULLI2-KNULLI3-KNULLI4-KNULLI5-KNULLI6-KNULLI7-KNULLIA-KNULLIB": {
+      "label": "Knulli handheld",
+      "type": "clamshell"
+    },
+    "PHONEP2-PHONEP3-PHONEP4-PHONEP5-PHONEP6-PHONEP7-PHONEPA-PHONEPB": {
+      "label": "Android Phone",
+      "type": "phone"
+    },
+    "HUBHUB2-HUBHUB3-HUBHUB4-HUBHUB5-HUBHUB6-HUBHUB7-HUBHUBA-HUBHUBB": {
+      "label": "Hub",
+      "type": "hub"
+    }
+  },
+  "extraDevices": [
+    {
+      "id": "N3DS",
+      "label": "New 3DS",
+      "type": "n3ds",
+      "address": "192.168.50.40",
+      "state": "../threeds-bridge.state.json",
+      "onlineSeconds": 150
+    }
+  ],
+  "library": {
+    "root": "//NAS/Share/Roms",
+    "mods": "//NAS/Share/Mods/3DS",
+    "devices": {
+      "N3DS": {
+        "name": "New 3DS",
+        "type": "n3ds",
+        "state": "../threeds-bridge.state.json",
+        "systems": {
+          "nds": "/roms/nds",
+          "gba": "/roms/gba",
+          "3ds": "install"
+        },
+        "accepts": {
+          "3ds": [
+            ".cia"
+          ]
+        }
+      },
+      "PC": {
+        "name": "Gaming PC",
+        "syncthing": "PCPCPC2",
+        "azahar": "C:/Users/you/AppData/Roaming/Citra/sdmc",
+        "type": "pc",
+        "via": "ssh",
+        "host": "you@192.168.50.20",
+        "drive": "F",
+        "state": "data/device-PC.json",
+        "accepts": {
+          "3ds": [
+            ".3ds",
+            ".cci",
+            ".cxi"
+          ]
+        },
+        "systems": {
+          "nds": "F:/Nintendo DS",
+          "gba": "F:/Game Boy Advance",
+          "gbc": "F:/Game Boy Color",
+          "gb": "F:/Game Boy",
+          "3ds": "F:/Nintendo 3DS",
+          "n64": "F:/Nintendo 64",
+          "gc": "F:/GameCube",
+          "wii": "F:/Wii",
+          "ps1": "F:/PlayStation",
+          "ps2": "F:/PlayStation 2",
+          "psp": "F:/PSP",
+          "snes": "F:/Super Nintendo",
+          "nes": "F:/NES",
+          "smd": "F:/Mega Drive",
+          "sms": "F:/Master System",
+          "gg": "F:/Game Gear",
+          "switch": "F:/Nintendo Switch",
+          "x360": "F:/Xbox 360"
+        }
+      },
+      "HANDHELD": {
+        "name": "Knulli handheld",
+        "syncthing": "KNULLI2",
+        "type": "clamshell",
+        "via": "samba",
+        "share": "\\\\192.168.50.30\\share",
+        "state": "data/device-HANDHELD.json",
+        "systems": {
+          "nds": "/roms/nds",
+          "gba": "/roms/gba",
+          "gbc": "/roms/gbc",
+          "gb": "/roms/gb",
+          "n64": "/roms/n64",
+          "ps1": "/roms/psx",
+          "snes": "/roms/snes",
+          "nes": "/roms/nes",
+          "smd": "/roms/megadrive",
+          "gg": "/roms/gamegear",
+          "sms": "/roms/mastersystem",
+          "psp": "/roms/psp"
+        }
+      },
+      "PHONE": {
+        "name": "Android Phone",
+        "syncthing": "PHONEP2",
+        "azahar": "/storage/emulated/0/Azahar/sdmc",
+        "type": "phone",
+        "via": "adb",
+        "adb": "../platform-tools/adb.exe",
+        "root": "/storage/emulated/0/ROMs",
+        "accepts": {
+          "3ds": [
+            ".3ds",
+            ".cci",
+            ".cxi"
+          ]
+        },
+        "state": "data/device-PHONE.json",
+        "folders": {
+          "gba": [
+            "GBA",
+            "Game Boy Advance",
+            "GameboyAdvance"
+          ],
+          "gbc": [
+            "GBC",
+            "Game Boy Color"
+          ],
+          "gb": [
+            "GB",
+            "Game Boy"
+          ],
+          "nds": [
+            "NDS",
+            "DS",
+            "Nintendo DS"
+          ],
+          "3ds": [
+            "3DS",
+            "Nintendo 3DS"
+          ],
+          "gc": [
+            "GameCube",
+            "Gamecube",
+            "GC"
+          ],
+          "wii": [
+            "Wii"
+          ],
+          "n64": [
+            "N64",
+            "Nintendo 64"
+          ],
+          "ps1": [
+            "PS1",
+            "PSX",
+            "PlayStation"
+          ],
+          "ps2": [
+            "PS2",
+            "PlayStation 2"
+          ],
+          "psp": [
+            "PSP"
+          ],
+          "snes": [
+            "SNES"
+          ],
+          "nes": [
+            "NES"
+          ]
+        }
+      }
+    }
+  },
+  "adbPhone": {
+    "device": "PHONEP2-PHONEP3-PHONEP4-PHONEP5-PHONEP6-PHONEP7-PHONEPA-PHONEPB",
+    "serial": "0a1b2c3d"
+  },
+  "titleNames": {
+    "SWITCH:01006A800016E000": "Super Smash Bros. Ultimate",
+    "SWITCH:0100152000022000": "Mario Kart 8 Deluxe",
+    "SWITCH:0100ABF008968000": "Pokemon Sword",
+    "SWITCH:010028600EBDA000": "Super Mario 3D World + Bowser's Fury",
+    "SWITCH:010000000000100D": "Switch system data",
+    "X360:4D5307F1": "Fable II",
+    "X360:4D5308D6": "Fable III",
+    "X360:4D530A87": "Fable Anniversary"
+  }
+}

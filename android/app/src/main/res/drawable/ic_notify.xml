@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification's small icon: Retro Cloud's cartridge, in one colour (Android tints it) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M5,2h10l4,4v15a1,1 0,0 1,-1 1H5a1,1 0,0 1,-1 -1V3a1,1 0,0 1,1 -1zM7,8v9h10V8H7zM8,4v2h2V4H8zM11,4v2h2V4h-2z" />
+</vector>

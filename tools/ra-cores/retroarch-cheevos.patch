@@ -1,0 +1,54 @@
+diff --git a/Makefile.emulatorjs b/Makefile.emulatorjs
+index fbf6fa57c0..f2eb91a6fd 100644
+--- a/Makefile.emulatorjs
++++ b/Makefile.emulatorjs
+@@ -307,6 +307,13 @@ endif
+ 
+ CFLAGS += -Wall -I. -Ilibretro-common/include -Ideps/7zip -std=gnu99
+ 
++# RetroAchievements (HAVE_CHEEVOS=1): rcheevos' own headers, and its AES (for 3DS hashes) under its own names: the
++# core is linked into the same file, and melonDS carries the same tiny-AES-c
++ifeq ($(HAVE_CHEEVOS), 1)
++   CFLAGS += -Ideps/rcheevos/include
++   $(OBJDIR)/deps/rcheevos/src/rhash/%.o: CFLAGS += -DAES_init_ctx=rc_AES_init_ctx -DAES_init_ctx_iv=rc_AES_init_ctx_iv       -DAES_ctx_set_iv=rc_AES_ctx_set_iv -DAES_CBC_decrypt_buffer=rc_AES_CBC_decrypt_buffer       -DAES_CTR_xcrypt_buffer=rc_AES_CTR_xcrypt_buffer
++endif
++
+ RARCH_OBJ := $(addprefix $(OBJDIR)/,$(OBJ))
+ 
+ all: $(TARGET)
+diff --git a/deps/rcheevos/src/rc_client.c b/deps/rcheevos/src/rc_client.c
+index 822a59b0f4..ff60632bb1 100644
+--- a/deps/rcheevos/src/rc_client.c
++++ b/deps/rcheevos/src/rc_client.c
+@@ -23,6 +23,7 @@
+ 
+ #define RC_CLIENT_UNKNOWN_GAME_ID (uint32_t)-1
+ #define RC_CLIENT_RECENT_UNLOCK_DELAY_SECONDS (10 * 60) /* ten minutes */
++#define RC_CLIENT_ACHIEVEMENT_WARNING_ID 101000001 /* backported from rcheevos 6182905 */
+ 
+ #define RC_MINIMUM_UNPAUSED_FRAMES 20
+ #define RC_PAUSE_DECAY_MULTIPLIER 4
+@@ -843,6 +844,11 @@ static void rc_client_subset_get_user_game_summary(const rc_client_subset_info_t
+   for (; achievement < stop; ++achievement) {
+     switch (achievement->public_.category) {
+       case RC_CLIENT_ACHIEVEMENT_CATEGORY_CORE:
++        if (achievement->public_.id >= RC_CLIENT_ACHIEVEMENT_WARNING_ID) {
++          /* ignore warning achievements */
++          continue;
++        }
++
+         ++summary->num_core_achievements;
+         summary->points_core += achievement->public_.points;
+ 
+@@ -3771,6 +3777,11 @@ static void rc_client_award_achievement(rc_client_t* client, rc_client_achieveme
+ 
+   rc_mutex_unlock(&client->state.mutex);
+ 
++  if (achievement->public_.id >= RC_CLIENT_ACHIEVEMENT_WARNING_ID) {
++    RC_CLIENT_LOG_INFO_FORMATTED(client, "Unlocked warning achievement %u: %s", achievement->public_.id, achievement->public_.title);
++    return;
++  }
++
+   if (client->callbacks.can_submit_achievement_unlock &&
+       !client->callbacks.can_submit_achievement_unlock(achievement->public_.id, client)) {
+     RC_CLIENT_LOG_INFO_FORMATTED(client, "Achievement %u unlock blocked by client", achievement->public_.id);

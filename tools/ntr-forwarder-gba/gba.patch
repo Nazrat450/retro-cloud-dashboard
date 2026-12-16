@@ -1,0 +1,68 @@
+--- a/SD_Card/sd/arm9/source/main.cpp
++++ b/SD_Card/sd/arm9/source/main.cpp
+@@ -440,6 +440,7 @@
+ 
+ 
+ std::string ndsPath;
++std::string gbaPath; // A GBA ROM, run by GBARunner2
+ std::string romfolder;
+ std::string filename;
+ std::string savename;
+@@ -522,6 +523,24 @@
+ 		}
+ 
+ 		ndsPath = (std::string)argv[1];
++
++		// A GBA ROM: start GBARunner2 with it through nds-bootstrap-hb, as TWiLight Menu++ does from the SD card
++		if (ndsPath.size() > 4 && strcasecmp(ndsPath.c_str() + ndsPath.size() - 4, ".gba") == 0) {
++			gbaPath = ndsPath;
++			const std::string device = isRunFromSd ? "sd:" : "fat:";
++			const char *model = (consoleModel == 2) ? "3ds" : "dsi";
++			ndsPath = device + "/_nds/GBARunner2_arm7dldi_" + model + ".nds";
++			const std::string noDsp = device + "/_nds/GBARunner2_arm7dldi_nodsp_" + model + ".nds";
++			if (access(ndsPath.c_str(), F_OK) != 0 && access(noDsp.c_str(), F_OK) == 0) {
++				ndsPath = noDsp;
++			}
++			if (access(ndsPath.c_str(), F_OK) != 0) {
++				consoleDemoInit();
++				iprintf("GBARunner2 not found:\n%s\n\n", ndsPath.c_str());
++				iprintf("Install TWiLight Menu++ to run\nGBA games.\n");
++				while (1) swiWaitForVBlank();
++			}
++		}
+ 		/*consoleDemoInit();
+ 		printf(argv[1]);
+ 		printf("\n");
+@@ -548,6 +567,9 @@
+ 		FILE *f_nds_file = fopen(filename.c_str(), "rb");
+ 		bool dsiBinariesFound = (!isDSiMode()) || checkDsiBinaries(f_nds_file);
+ 		int isHomebrew = checkIfHomebrew(f_nds_file, isRunFromSd);
++		if (!gbaPath.empty()) {
++			isHomebrew = 1; // GBARunner2 gets the ROM from nds-bootstrap-hb's HOMEBREW_ARG
++		}
+ 
+ 		extern sNDSHeaderExt ndsHeader;
+ 
+@@ -941,7 +963,7 @@
+ 			}
+ 			bootstrapini.SetString("NDS-BOOTSTRAP", "DONORTWLONLY0_NDS_PATH", "");
+ 			bootstrapini.SetString("NDS-BOOTSTRAP", "DONORTWLONLY_NDS_PATH", ""); // Clear TWL donor ROM path to work around white screen lockup in nds-bootstrap when running DSi-Enhanced/Exclusive ROMs
+-			bootstrapini.SetString("NDS-BOOTSTRAP", "HOMEBREW_ARG", "");
++			bootstrapini.SetString("NDS-BOOTSTRAP", "HOMEBREW_ARG", gbaPath);
+ 			bootstrapini.SetString("NDS-BOOTSTRAP", "QUIT_PATH", (isDSiMode() && consoleModel < 2 && access("sd:/hiya.dsi", F_OK) == 0) ? "sd:/hiya.dsi" : "");
+ 			bootstrapini.SetInt("NDS-BOOTSTRAP", "BOOST_CPU", gameSettings.boostCpu);
+ 			bootstrapini.SetInt("NDS-BOOTSTRAP", "BOOST_VRAM", gameSettings.boostVram == -1 ? false : gameSettings.boostVram);
+@@ -972,6 +994,13 @@
+ 			bootstrapini.SetInt("NDS-BOOTSTRAP", "REMAPPED_KEY_X", gameSettings.remappedKeys[10]);
+ 			bootstrapini.SetInt("NDS-BOOTSTRAP", "REMAPPED_KEY_Y", gameSettings.remappedKeys[11]);
+ 
++			if (!gbaPath.empty()) {
++				bootstrapini.SetInt("NDS-BOOTSTRAP", "DSI_MODE", 0);
++				bootstrapini.SetInt("NDS-BOOTSTRAP", "BOOST_CPU", 1);
++				bootstrapini.SetInt("NDS-BOOTSTRAP", "BOOST_VRAM", 0);
++				bootstrapini.SetString("NDS-BOOTSTRAP", "RAM_DRIVE_PATH", "");
++			}
++
+ 			bootstrapini.SaveIniFile( bootstrapIniPath );
+ 
+ 			const bool perGameBootstrapFile = (gameSettings.bootstrapFile == -1 ? bootstrapFile : gameSettings.bootstrapFile);

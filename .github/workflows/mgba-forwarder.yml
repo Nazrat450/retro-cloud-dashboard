@@ -1,0 +1,43 @@
+name: mGBA HOME Menu icons
+
+# Builds mGBA's 3DS port with one addition (tools/mgba-forwarder/apply.py): when its romfs carries path.txt, it opens
+# that game straight away and closes with it. The mini PC turns this one build into each GBA game's HOME Menu icon
+# with makerom (a romfs with the game's path, the game's name and box art), so no icon needs mGBA compiling again.
+
+on:
+  workflow_dispatch:   # only when started from the Actions tab
+
+env:
+  MGBA_TAG: "0.10.5"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:20241104
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq python3 cmake > /dev/null
+      - name: mGBA ${{ env.MGBA_TAG }}
+        run: git clone -q --depth 1 --branch "$MGBA_TAG" https://github.com/mgba-emu/mgba.git mgba
+      - name: Open the game the icon names
+        run: python3 tools/mgba-forwarder/apply.py mgba
+      - name: Build
+        run: |
+          mkdir mgba/build-3ds && cd mgba/build-3ds
+          cmake -DCMAKE_TOOLCHAIN_FILE=../src/platform/3ds/CMakeToolchain.txt -DCMAKE_BUILD_TYPE=Release .. > /dev/null
+          make -j"$(nproc)" mgba.elf
+          elf=$(find . -name mgba.elf -type f | head -1) && echo "built $elf"
+          "$DEVKITARM/bin/arm-none-eabi-strip" -o mgba-forwarder.elf "$elf"
+      - name: Package
+        run: |
+          mkdir out
+          cp mgba/build-3ds/mgba-forwarder.elf out/
+          cp mgba/src/platform/3ds/bios.wav out/gba-boot.wav
+          cp tools/mgba-forwarder/mgba-forwarder.rsf out/
+          cp mgba/LICENSE out/mGBA-LICENSE.txt
+          cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mgba-forwarder-${{ env.MGBA_TAG }}
+          path: out/

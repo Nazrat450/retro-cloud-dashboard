@@ -1,0 +1,29 @@
+{
+ "_about": "Links between titles that no ID inside the files can make. Each says why.",
+ "switch": {
+  "010017301007e000": {
+   "name": "Story of Seasons: Pioneers of Olive Town",
+   "region": "Japan",
+   "sameGameAs": "010082e012a84000",
+   "why": "The Japanese release (牧場物語 オリーブタウンと希望の大地, Marvelous) of the game the US release 010082E012A84000 is"
+  },
+  "01002f101340c000": {
+   "partOf": "0100801011c3e000",
+   "kind": "extra",
+   "why": "Persona 5 Strikers Bonus Content: a separate app Atlus released alongside Persona 5 Strikers"
+  },
+  "010082e012a84000": {
+   "name": "Story of Seasons: Pioneers of Olive Town",
+   "why": "The official name is styled STORY OF SEASONS"
+  }
+ },
+ "gc": {
+  "GALE01": {
+   "name": "Super Smash Bros. Melee",
+   "title": "Super Smash Bros Melee",
+   "why": "Melee mods (ACE Build, Akaneia, 20XX) keep the disc ID GALE01 so netplay and memory cards work; this is the real game's own disc title, so a GALE01 disc titled anything else is a mod and its own game",
+  "saves": {"^(SuperSmashBrosAce|aksave)$": "Super Smash Bros. Melee - ACE Build"},
+  "savesWhy": "a mod's memory card files keep the GALE code but have their own names (ACE Build: SuperSmashBrosAce + Akaneia's aksave; the real game's is SuperSmashBros0110290334): each one listed here is that mod's save, kept apart from the real game's under the mod's own library name"
+  }
+ }
+}

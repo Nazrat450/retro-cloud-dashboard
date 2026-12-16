@@ -1,0 +1,26 @@
+# A hub's own settings and records never go in the repo (the setup wizard writes them on the hub itself)
+dashboard/data/
+hub-config.json
+!tests/fixtures/hub-config.json
+*.key
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Release downloads people put beside Setup.bat
+retro-cloud-*.zip
+
+# What running things leaves behind
+__pycache__/
+*.pyc
+*.log
+*.log.old
+*.state.json
+*.bak-*
+tmp/
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/

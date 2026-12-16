@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0c14">
+<title>Retro Cloud · Controller test</title>
+<style>
+  /* What a phone's browser reports about a controller, on this page and inside a frame (where a game runs), sent to
+     the hub as it goes so the admin can see it in the dashboard's log. */
+  :root { --bg: #0e0c14; --panel: #17141f; --line: #2d2740; --ink: #efeaf8; --muted: #968db0; --ok: #5fd39a; --warn: #f0b35a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: #cfc7e3; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .box h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  .st { font-weight: 700; }
+  .st.ok { color: var(--ok); } .st.no { color: var(--warn); }
+  pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font: 12.5px/1.45 ui-monospace, Consolas, monospace; color: #d8d0ee; }
+  iframe { width: 100%; height: 150px; border: 1px dashed var(--line); border-radius: 10px; background: #0a0910; }
+  body.inframe { padding: 8px; background: #0a0910; font-size: 13px; }
+  .sent { font-size: 13px; color: var(--muted); }
+  .tap { display: block; width: 100%; padding: 16px; margin: 0 0 12px; border-radius: 14px; border: 2px dashed #6b55a8; background: #1e1a29; color: var(--ink); font: 600 16px system-ui, sans-serif; }
+  .tap.done { border-style: solid; border-color: var(--ok); color: var(--ok); }
+  a.back { color: #c7b3ff; font-weight: 600; text-decoration: none; display: inline-block; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<script>
+(() => {
+  const FRAME = new URLSearchParams(location.search).get("frame") === "1";
+  const events = [];
+  const seen = () => {
+    const list = navigator.getGamepads ? [...navigator.getGamepads()] : null;
+    if (!list) return { api: false, pads: [] };
+    return { api: true, pads: list.filter(Boolean).map(p => ({ id: p.id, index: p.index, mapping: p.mapping, connected: p.connected,
+      pressed: p.buttons.map((b, i) => (b.pressed || b.value > .5 ? i : -1)).filter(i => i >= 0), axes: p.axes.map(a => Math.round(a * 100) / 100) })) };
+  };
+  addEventListener("gamepadconnected", e => events.push("connected: " + e.gamepad.id));
+  addEventListener("gamepaddisconnected", e => events.push("disconnected: " + e.gamepad.id));
+  window.padState = () => Object.assign(seen(), { events: events.slice(-8), focused: document.hasFocus(), visible: document.visibilityState });
+
+  if (FRAME) {   // the frame: just what it sees (the page above reads it)
+    document.body.className = "inframe";
+    document.body.innerHTML = `<b>Inside a frame</b> (where a game runs)<pre id="f"></pre>`;
+    setInterval(() => { const s = padState(); document.getElementById("f").textContent = s.pads.length ? s.pads.map(p => `${p.id}\npressed: ${p.pressed.join(", ") || "none"}`).join("\n") : (s.api ? "no controller seen here" : "no controller support here"); }, 250);
+    return;
+  }
+
+  document.body.insertAdjacentHTML("beforeend", `<a class="back" href="/">‹ Back to Retro Cloud</a><h1>Controller test</h1>
+    <p>Press a few buttons on your controller first (A, B, the D-pad). Then tap the box below once and press them again. What your phone reports shows below and is sent to Retro Cloud, so it can be checked from there.</p>
+    <button class="tap" type="button" id="tap">Tap here, then press buttons again</button>
+    <button class="tap" type="button" id="tap2">Then tap here too, and press buttons once more</button>
+    <button class="tap" type="button" id="tap3">Then this one (no keyboard should open), and press buttons</button>
+    <label class="tap" for="kb" id="tap4l">Last: tap into this box so the keyboard opens, then close the keyboard and press buttons
+      <input id="kb" type="text" placeholder="Tap here" autocomplete="off" style="display:block;width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #2d2740;background:#0a0910;color:#efeaf8;font-size:16px"></label>
+    <div class="box"><h2>Where this is running</h2><pre id="where"></pre></div>
+    <div class="box"><h2>This page</h2><div class="st" id="topSt">Waiting for a button press…</div><pre id="top"></pre></div>
+    <div class="box"><h2>Inside a frame, like a game</h2><iframe id="fr" src="/pad.html?frame=1" title="Frame test"></iframe></div>
+    <div class="sent" id="sent"></div>`);
+  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  let tapped = false;
+  document.getElementById("tap").onclick = e => { tapped = true; e.target.classList.add("done"); e.target.textContent = "Tapped: now press buttons on the controller"; last = ""; };
+  let focusTrick = false, editableTrick = false, keyboard = false;
+  document.getElementById("tap3").onclick = e => {   // (a box that can be typed in, its keyboard switched off: how the dashboard now does it)
+    editableTrick = true; last = "";
+    let i = document.getElementById("rcFocus2");
+    if (!i) { i = document.createElement("input"); i.id = "rcFocus2"; i.tabIndex = -1; i.setAttribute("inputmode", "none"); i.setAttribute("autocomplete", "off");
+      i.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none"; document.body.appendChild(i); }
+    try { i.focus({ preventScroll: true }); } catch (err) { i.focus(); }
+    e.target.classList.add("done"); e.target.textContent = "Done: now press buttons on the controller";
+  };
+  document.getElementById("kb").addEventListener("focus", () => { keyboard = true; last = ""; document.getElementById("tap4l").classList.add("done"); });
+  document.getElementById("tap2").onclick = e => {   // (a hidden read-only box focused: how the dashboard now takes focus in a Home Screen app)
+    focusTrick = true; last = "";
+    let i = document.getElementById("rcFocus");
+    if (!i) { i = document.createElement("input"); i.id = "rcFocus"; i.readOnly = true; i.tabIndex = -1; i.setAttribute("inputmode", "none");
+      i.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none"; document.body.appendChild(i); }
+    try { i.focus({ preventScroll: true }); } catch (err) { i.focus(); }
+    e.target.classList.add("done"); e.target.textContent = "Done: now press buttons on the controller";
+  };
+  document.getElementById("where").textContent = (standalone ? "A Home Screen app" : "A browser tab") + ` (navigator.standalone: ${navigator.standalone}, display-mode standalone: ${matchMedia("(display-mode: standalone)").matches})\n` + navigator.userAgent;
+  let last = "", sent = 0;
+  setInterval(() => {
+    const t = padState();
+    let f = null;
+    try { f = document.getElementById("fr").contentWindow.padState(); } catch (e) { f = { error: String(e) }; }
+    const st = document.getElementById("topSt");
+    st.textContent = !t.api ? "This browser has no controller support" : t.pads.length ? `Controller seen: ${t.pads[0].id}` : "No controller seen yet: press a button on it";
+    st.className = "st " + (t.pads.length ? "ok" : "no");
+    document.getElementById("top").textContent = t.pads.map(p => `${p.id} (${p.mapping || "no mapping"})\npressed: ${p.pressed.join(", ") || "none"}   axes: ${p.axes.join(", ")}`).join("\n\n") + (t.events.length ? "\nevents: " + t.events.join(" · ") : "");
+    const report = { page: "pad", ua: navigator.userAgent, standalone, navStandalone: navigator.standalone === true, displayStandalone: matchMedia("(display-mode: standalone)").matches, displayFullscreen: matchMedia("(display-mode: fullscreen)").matches, tapped, focusTrick, editableTrick, keyboard, active: (document.activeElement || {}).id || (document.activeElement || {}).tagName, top: t, frame: f };
+    const now = JSON.stringify(report);
+    if (now !== last && sent < 60) {
+      last = now; sent++;
+      fetch("/api/debug/pad", { method: "POST", headers: { "Content-Type": "application/json", "X-RetroCloud": "1" }, body: now })
+        .then(r => { document.getElementById("sent").textContent = r.ok ? `Sent to Retro Cloud (${sent})` : "Couldn't send to Retro Cloud: sign in first, then reload this page"; })
+        .catch(() => { document.getElementById("sent").textContent = "Couldn't reach Retro Cloud"; });
+    }
+  }, 700);
+})();
+</script>
+</body>
+</html>

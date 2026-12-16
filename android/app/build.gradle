@@ -1,0 +1,75 @@
+plugins {
+    id "com.android.application"
+}
+
+// The dashboard, opened full screen as an app (a Trusted Web Activity: Chrome shows the site, and the site's
+// /.well-known/assetlinks.json names this app's signing key, so there's no address bar). Without Chrome it falls back
+// to a web view inside the app. Everything else you see is the dashboard, so it never needs rebuilding when the
+// dashboard changes, except "This device" (src/main/java): a native screen that finds the console folders on the
+// device and downloads NAS games into them.
+// Your hub's public address (no https://, no path): the Tailscale Funnel or Cloudflare Tunnel name the setup wizard
+// gave it (docs/remote-access.md). Give it when building, e.g.
+//     gradle assembleRelease -Pretrocloud.host=retro.example.com
+// or put retrocloud.host=retro.example.com in android/local.properties (never committed).
+def localProps = new Properties()
+def localFile = rootProject.file("local.properties")
+if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+def host = (findProperty("retrocloud.host") ?: localProps["retrocloud.host"] ?: System.getenv("RETROCLOUD_HOST") ?: "").toString().trim()
+if (!host) {
+    throw new GradleException("Say which hub this app opens: -Pretrocloud.host=<your public address>, or retrocloud.host=... in android/local.properties")
+}
+
+// The signing key lives outside the repo (android/keystore.properties, gitignored): storeFile, storePassword,
+// keyAlias, keyPassword. Every build must use the same key, or the app won't update and the site won't trust it.
+def keyProps = new Properties()
+def keyFile = rootProject.file("keystore.properties")
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+
+android {
+    namespace "io.retrocloud.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "io.retrocloud.app"
+        minSdk 24
+        targetSdk 36
+        versionCode 41
+        versionName "1.13.0"
+        manifestPlaceholders = [host: host, launchUrl: "https://" + host + "/"]
+        resValue "string", "app_name", "Retro Cloud"
+        resValue "string", "launch_url", "https://" + host + "/?android=1"   // tells the dashboard it's in this app
+        resValue "string", "asset_statements", "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://" + host + "\\\" } }]"
+    }
+
+    signingConfigs {
+        release {
+            if (keyProps["storeFile"]) {
+                storeFile file(keyProps["storeFile"])
+                storePassword keyProps["storePassword"]
+                keyAlias keyProps["keyAlias"]
+                keyPassword keyProps["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        resValues true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+    implementation "androidx.webkit:webkit:1.12.1"   // the Duo: the two screens' pages talk through the app (DuoBus)
+}

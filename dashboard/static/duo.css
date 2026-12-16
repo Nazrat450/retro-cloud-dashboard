@@ -1,0 +1,84 @@
+/* The Retro Cloud app on a dual-screen console (duo.js). The bottom screen is the ordinary app; the top screen (html.duo-
+   top) shows what's picked there: #duoTop for a game large, both sides of a save, what you played last ("hero"), or the
+   page's own game page ("page"). html.duo-solo: the bottom screen is busy, so the top is the ordinary app. */
+
+/* the top screen: no bars of its own (you steer on the bottom screen) */
+html.duo-top:not(.duo-solo) nav.top, html.duo-top:not(.duo-solo) #appNav,
+html.duo-top:not(.duo-solo) #appPadHints, html.duo-top:not(.duo-solo) #foot, html.duo-top:not(.duo-solo) #updBox,
+html.duo-top:not(.duo-solo) .toast, html.duo-top:not(.duo-solo) .pagefab, html.duo-top:not(.duo-solo) .fabmenu,
+html.duo-top:not(.duo-solo) .fabscrim { display: none !important; }
+#duoTop { display: none; }
+html.duo-top:not(.duo-solo)[data-duo-view="hero"] main, html.duo-top:not(.duo-solo)[data-duo-view="hero"] .backdrop { display: none !important; }
+html.duo-top:not(.duo-solo)[data-duo-view="hero"] #duoTop { display: block; position: fixed; inset: 0; z-index: 40; overflow: hidden; background: var(--bg); }
+html.duo-top:not(.duo-solo)[data-duo-view="page"] main { padding-top: 0; }
+
+/* the bottom screen: what the top screen shows isn't drawn here too (the game's cover on its page, Recently played) */
+html.duo-bottom #gameView .ghero .boxart, html.duo-bottom #romsView > .hero,
+html.duo-bottom #romsView > section.block:has(.recent), html.duo-bottom .backdrop { display: none !important; }
+html.duo-bottom #gameView .ghero { min-height: 0; padding-block: 8px; }
+
+.dt { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.dt-bg { position: absolute; inset: -6%; background-size: cover; background-position: center; opacity: .6; filter: saturate(1.15); }
+.dt-bg.plain { inset: 0; opacity: 1; background: radial-gradient(70% 90% at 12% 0%, var(--glow1), transparent 70%), radial-gradient(60% 80% at 100% 0%, var(--glow2), transparent 70%); }
+.dt-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 94%, transparent), color-mix(in srgb, var(--bg) 55%, transparent) 60%, color-mix(in srgb, var(--bg) 80%, transparent)),
+  linear-gradient(0deg, var(--bg), transparent 40%); }
+.dt-bg.plain::after { display: none; }
+.dt-in { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; gap: 4.2vw; padding: 4vh 5vw 9vh; }
+.dt-cover { height: auto; width: auto; max-height: 74vh; max-width: 32vw; object-fit: contain; border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .1); flex: none; }
+.dt-cart { width: 25vw; flex: none; }
+.dt-text { display: grid; gap: 2vh; min-width: 0; }
+.dt-eyebrow { font: 700 clamp(11px, 1.6vh, 15px)/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--soft-2); }
+.dt-text h1, .dt-chead h1 { font: 700 clamp(26px, 7vh, 64px)/1.04 var(--display); color: var(--hi); text-wrap: balance; }
+.dt-devs { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-dev { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-radius: 999px; background: var(--raise-2); font-weight: 600; font-size: clamp(12px, 2vh, 16px); }
+.dt-dev small { color: var(--muted); font-weight: 500; }
+.dt-dev.none { padding: 5px 12px; color: var(--muted); }
+.dt dl { display: grid; grid-template-columns: max-content 1fr; gap: .6vh 18px; margin: 0; font-size: clamp(13px, 2.2vh, 18px); }
+.dt dt { color: var(--muted); }
+.dt dd { margin: 0; color: var(--ink); }
+.dt-warn { color: var(--warn-ink); }
+.dt-note { color: var(--muted); font-size: clamp(12px, 1.9vh, 15px); }
+
+.dt-choose { flex: 1; display: grid; gap: 3vh; align-self: stretch; align-content: center; }
+.dt-chead { display: flex; align-items: center; gap: 20px; }
+.dt-chead .dt-cover { height: 16vh; border-radius: 8px; }
+.dt-chead .dt-cart { width: 9vw; }
+.dt-chead h1 { font-size: clamp(22px, 5.4vh, 46px); }
+.dt-vs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 2.4vw; }
+.dt-v { border-radius: 16px; background: color-mix(in srgb, var(--panel-solid) 88%, transparent); border: 1px solid var(--line-2); padding: 2.4vh 1.8vw; display: grid; gap: 1.6vh; }
+.dt-v.on { border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dt-vh { display: flex; align-items: center; gap: 10px; font: 600 clamp(15px, 3vh, 24px) var(--display); }
+.dt-keep { margin-left: auto; font: 600 12px var(--body); padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+
+.dt-hist { display: grid; gap: .9vh; margin-top: .6vh; font-size: clamp(12px, 2vh, 16px); max-width: 46vw; }
+.dt-hist > b { font: 600 clamp(13px, 2.3vh, 18px) var(--display); color: var(--hi); }
+.dt-ver { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; color: var(--soft); }
+.dt-ver i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); }
+.dt-ver.now i { background: var(--accent); }
+.dt-ver.now { color: var(--hi); font-weight: 600; }
+.dt-when { color: var(--muted); white-space: nowrap; }
+
+
+/* nothing picked: your devices as one row of chips along the bottom */
+.dt-devstrip { position: absolute; left: 5vw; right: 5vw; bottom: 2.6vh; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* the top screen's buttons, for the controller when it's up here (L3 / R3, or up past the bottom screen's edge) */
+.dt-acts { display: flex; gap: 10px; margin-top: 1.4vh; }
+/* the screen the controller is on: a thin accent line along its edge */
+html.duo.duo-pad::after { content: ""; position: fixed; left: 0; right: 0; height: 3px; z-index: 60; background: var(--accent-2); pointer-events: none; }
+html.duo-top.duo-pad::after { bottom: 0; }
+html.duo-bottom.duo-pad::after { top: 0; }
+
+/* This device up here: the device, its numbers, and its consoles with how many games each has here */
+.dt-devart { flex: none; width: 22vw; display: grid; place-items: center; }
+.dt-devart .dart { width: 18vw !important; height: calc(18vw * .83) !important; }
+.dt-stats { display: flex; flex-wrap: wrap; gap: 1.2vh 3vw; }
+.dt-stat { display: grid; gap: 2px; }
+.dt-stat b { font: 700 clamp(20px, 5.4vh, 44px)/1 var(--display); color: var(--hi); }
+.dt-stat span { color: var(--soft); font-size: clamp(12px, 1.9vh, 15px); }
+.dt-cons { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-con { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--raise-2);
+  font: 600 clamp(12px, 2vh, 16px) var(--display); border: 1px solid transparent; }
+.dt-con i { width: 9px; height: 9px; border-radius: 50%; }
+.dt-con small { color: var(--muted); font: 500 .85em var(--body); }
+.dt-con.on { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-soft); }

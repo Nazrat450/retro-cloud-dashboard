@@ -1,0 +1,873 @@
+{
+  "_note": "Retro Cloud's defaults. Don't put this hub's own settings here: the setup wizard (Setup.bat) writes them to data/hub-config.json, which is laid over this file (see hubsettings.py) and survives updates.",
+  "port": 8790,
+  "bind": "0.0.0.0",
+  "public": {
+    "_note": "The public door for Tailscale Funnel or a Cloudflare Tunnel (docs/remote-access.md): this port on 127.0.0.1 only. The wizard sets url to the address people use from outside, e.g. https://retro.example.com.",
+    "port": 8791,
+    "url": ""
+  },
+  "androidApp": {
+    "_note": "The Retro Cloud app for Android (android/ in the repo). apk: where it is in the toolbox root, with a .json beside it giving its version. package and fingerprints (its signing key's SHA-256) are served as /.well-known/assetlinks.json so Chrome opens the app without an address bar; a new key needs its fingerprint here.",
+    "apk": "Android/Retro Cloud.apk",
+    "package": "io.retrocloud.app",
+    "fingerprints": []
+  },
+  "uploadCapKbps": 0,
+  "refreshSeconds": 60,
+  "syncthing": {
+    "url": "http://127.0.0.1:8384",
+    "configXml": ""
+  },
+  "nasRoot": "",
+  "backupRoot": "",
+  "backupRetentionDays": 7,
+  "toolbox": {
+    "_note": "The toolbox button (top bar): downloads for everyone signed in. Each item's src is a folder or file inside the toolbox folder (the wizard makes it, with these folders in it). A folder item is zipped (in <root>/_zips, made again when its files change); a file item is sent as it is. 'include' picks a folder's files, 'rename' gives a file the name the emulator looks for, 'alias' adds a second copy under another name. Every file in <root>/Scripts is listed under Scripts by itself; a ':: ' or 'REM ' line at its top is its description. Only put files you own the right to share with the people on your hub here.",
+    "root": "",
+    "items": [
+      {
+        "id": "android-apps",
+        "section": "Apps",
+        "name": "Android emulators",
+        "appOnly": true,
+        "for": "Android phones and handhelds (the Retro Cloud app installs them for you)",
+        "how": "In the Retro Cloud app: This device → Set up this device → Install my emulators gets every one that's missing and Android asks you to OK each. Or install any of them by hand from here. Official builds of RetroArch, melonDS, Azahar, PPSSPP, Eden, ARMSX2, Cemu and Syncthing-Fork.",
+        "src": "Android/Emulators",
+        "include": [
+          "*.apk"
+        ]
+      },
+      {
+        "id": "ps1-bios",
+        "section": "BIOS files",
+        "name": "PlayStation BIOS",
+        "for": "DuckStation · RetroArch (SwanStation, Beetle PSX)",
+        "how": "DuckStation: Settings → BIOS → open the BIOS folder and unzip everything into it; it picks the right region by itself. RetroArch: unzip into its system folder (Settings → Directory → System/BIOS); the cores look for scph5500/5501/5502.bin, if you dumped those from your own console.",
+        "src": "BIOS/PlayStation",
+        "include": [
+          "*.bin"
+        ],
+        "alias": {
+          "ps-30j.bin": "scph5500.bin",
+          "ps-30a.bin": "scph5501.bin",
+          "ps-30e.bin": "scph5502.bin"
+        }
+      },
+      {
+        "id": "ps2-bios",
+        "section": "BIOS files",
+        "name": "PlayStation 2 BIOS",
+        "for": "PCSX2",
+        "how": "PCSX2: Settings → BIOS → open the BIOS folder, unzip everything into it, press Refresh and pick your BIOS. Put the BIOS files you dumped from your own PlayStation 2 in Toolbox/BIOS/PlayStation 2.",
+        "src": "BIOS/PlayStation 2"
+      },
+      {
+        "id": "ds-bios",
+        "section": "BIOS files",
+        "name": "Nintendo DS and DSi BIOS and firmware",
+        "for": "melonDS (PC and Android)",
+        "how": "melonDS works without these, but some games need them. PC: Config → Emu settings → DS-mode tab: pick bios9.bin, bios7.bin and firmware.bin and tick “Use external BIOS/firmware files”; the dsi_ files go on the DSi-mode tab. Android: Settings → System → BIOS folder, then unzip into it.",
+        "src": "BIOS/Nintendo DS",
+        "rename": {
+          "biosnds7.bin": "bios7.bin",
+          "biosnds9.bin": "bios9.bin",
+          "dsfirmware.bin": "firmware.bin",
+          "biosdsi7.bin": "dsi_bios7.bin",
+          "biosdsi9.bin": "dsi_bios9.bin",
+          "dsifirmware.bin": "dsi_firmware.bin",
+          "dsinand.bin": "dsi_nand.bin"
+        }
+      },
+      {
+        "id": "switch-keys",
+        "section": "Nintendo Switch",
+        "name": "Switch keys (prod.keys and title.keys)",
+        "for": "Ryujinx",
+        "how": "Do this first. Ryujinx: Actions → Install Keys and pick this zip (don't unzip it). If your Ryujinx hasn't got that menu: File → Open Ryujinx Folder, open “system” and unzip both files into it. Then restart Ryujinx. Eden (Android): download prod.keys on its own (below), then in Eden tap Keys and pick it. Put the prod.keys and title.keys you dumped from your own Switch in Toolbox/Switch/Keys.",
+        "src": "Switch/Keys",
+        "include": [
+          "prod.keys",
+          "title.keys"
+        ]
+      },
+      {
+        "id": "switch-firmware",
+        "section": "Nintendo Switch",
+        "name": "Switch firmware",
+        "for": "Ryujinx",
+        "how": "After the keys: Ryujinx → Actions → Install Firmware → Install a firmware from XCI or ZIP, and pick this zip (don't unzip it). Put the firmware zip you dumped from your own Switch in Toolbox/Switch/Firmware.",
+        "src": "Switch/Firmware",
+        "include": [
+          "*.zip"
+        ]
+      }
+    ]
+  },
+  "devices": {},
+  "extraDevices": [],
+  "library": {
+    "_note": "The ROM library: root is set by the wizard; each system's folder is the name inside it (the wizard's libraryFolders override these to match the library on disk). devices: the devices the hub copies games to directly (a PC over SSH, a phone over ADB, a handheld's file share, a 3DS), added by the wizard.",
+    "root": "",
+    "mods": "",
+    "transfers": "../transfers",
+    "systems": [
+      {
+        "id": "nds",
+        "name": "Nintendo DS",
+        "folder": "Nintendo DS",
+        "ext": [
+          ".nds",
+          ".dsi"
+        ],
+        "platform": "nds"
+      },
+      {
+        "id": "gba",
+        "name": "Game Boy Advance",
+        "folder": "Game Boy Advance",
+        "ext": [
+          ".gba"
+        ],
+        "platform": "gba"
+      },
+      {
+        "id": "gbc",
+        "name": "Game Boy Color",
+        "folder": "Game Boy Color",
+        "ext": [
+          ".gbc"
+        ],
+        "platform": "gbc"
+      },
+      {
+        "id": "gb",
+        "name": "Game Boy",
+        "folder": "Game Boy",
+        "ext": [
+          ".gb"
+        ],
+        "platform": "gb"
+      },
+      {
+        "id": "3ds",
+        "name": "Nintendo 3DS",
+        "folder": "Nintendo 3DS",
+        "ext": [
+          ".3ds",
+          ".cia",
+          ".cci",
+          ".cxi"
+        ],
+        "platform": "3ds"
+      },
+      {
+        "id": "n64",
+        "name": "Nintendo 64",
+        "folder": "Nintendo 64",
+        "ext": [
+          ".z64",
+          ".n64",
+          ".v64"
+        ],
+        "platform": "n64"
+      },
+      {
+        "id": "snes",
+        "name": "Super Nintendo",
+        "folder": "Super Nintendo",
+        "ext": [
+          ".sfc",
+          ".smc"
+        ],
+        "short": "SNES",
+        "color": "#5b5f9e",
+        "platform": "snes"
+      },
+      {
+        "id": "nes",
+        "name": "NES",
+        "folder": "NES",
+        "ext": [
+          ".nes"
+        ],
+        "short": "NES",
+        "color": "#b8323c",
+        "platform": "nes"
+      },
+      {
+        "id": "gc",
+        "name": "GameCube",
+        "folder": "GameCube",
+        "ext": [
+          ".iso",
+          ".rvz",
+          ".gcz",
+          ".ciso"
+        ],
+        "platform": "gc"
+      },
+      {
+        "id": "wii",
+        "name": "Wii",
+        "folder": "Wii",
+        "ext": [
+          ".iso",
+          ".rvz",
+          ".wbfs",
+          ".wad"
+        ],
+        "platform": "wii"
+      },
+      {
+        "id": "ps1",
+        "name": "PlayStation",
+        "folder": "PlayStation",
+        "ext": [
+          ".cue",
+          ".chd",
+          ".pbp"
+        ],
+        "platform": "ps1"
+      },
+      {
+        "id": "ps2",
+        "name": "PlayStation 2",
+        "folder": "PlayStation 2",
+        "ext": [
+          ".iso",
+          ".chd"
+        ],
+        "platform": "ps2"
+      },
+      {
+        "id": "psp",
+        "name": "PSP",
+        "folder": "PSP",
+        "ext": [
+          ".iso",
+          ".cso"
+        ],
+        "short": "PSP",
+        "color": "#2b2f3a",
+        "platform": "psp"
+      },
+      {
+        "id": "smd",
+        "name": "Mega Drive",
+        "folder": "Mega Drive",
+        "ext": [
+          ".md",
+          ".gen",
+          ".smd",
+          ".bin"
+        ],
+        "short": "MD",
+        "color": "#2c2c2c",
+        "platform": "smd"
+      },
+      {
+        "id": "sms",
+        "name": "Master System",
+        "folder": "Master System",
+        "ext": [
+          ".sms"
+        ],
+        "short": "SMS",
+        "color": "#3a3a6a",
+        "platform": "sms"
+      },
+      {
+        "id": "gg",
+        "name": "Game Gear",
+        "folder": "Game Gear",
+        "ext": [
+          ".gg"
+        ],
+        "short": "GG",
+        "color": "#444",
+        "platform": "gg"
+      },
+      {
+        "id": "switch",
+        "name": "Nintendo Switch",
+        "folder": "Nintendo Switch",
+        "ext": [
+          ".nsp",
+          ".xci",
+          ".nsz",
+          ".xcz"
+        ],
+        "platform": "switch"
+      },
+      {
+        "id": "x360",
+        "name": "Xbox 360",
+        "folder": "Xbox 360",
+        "ext": [
+          ".iso"
+        ],
+        "packages": true,
+        "platform": "x360"
+      },
+      {
+        "id": "wiiu",
+        "name": "Wii U",
+        "folder": "Wii U",
+        "ext": [],
+        "folders": true,
+        "short": "WIIU",
+        "color": "#1d9bd1",
+        "platform": "wiiu"
+      }
+    ],
+    "devices": {}
+  },
+  "bridges": [
+    {
+      "id": "ds",
+      "name": "DS bridge",
+      "host": "Hub",
+      "script": "DsSaveBridge.ps1",
+      "task": "RetroCloud DS Save Bridge",
+      "covers": [
+        "nds"
+      ]
+    },
+    {
+      "id": "gbc",
+      "name": "GBC bridge",
+      "host": "Hub",
+      "script": "GbcSaveBridge.ps1",
+      "task": "RetroCloud GBC Save Bridge",
+      "covers": [
+        "gbc"
+      ]
+    },
+    {
+      "id": "gb",
+      "name": "GB bridge",
+      "host": "Hub",
+      "script": "GbSaveBridge.ps1",
+      "task": "RetroCloud GB Save Bridge",
+      "covers": [
+        "gb"
+      ]
+    },
+    {
+      "id": "3ds",
+      "name": "3DS bridge",
+      "host": "Hub",
+      "script": "threeds_bridge.py",
+      "task": "RetroCloud 3DS Bridge",
+      "covers": [
+        "nds",
+        "gba",
+        "3ds"
+      ],
+      "staleAfter": 180,
+      "hangAfter": 600,
+      "log": "../threeds-bridge.log"
+    },
+    {
+      "id": "n64",
+      "name": "N64 bridge",
+      "host": "Hub",
+      "script": "N64SaveBridge.ps1",
+      "task": "RetroCloud N64 Save Bridge",
+      "covers": [
+        "n64"
+      ]
+    },
+    {
+      "id": "ps1",
+      "name": "PS1 bridge",
+      "host": "Hub",
+      "script": "Ps1SaveBridge.ps1",
+      "task": "RetroCloud PS1 Save Bridge",
+      "covers": [
+        "ps1"
+      ]
+    },
+    {
+      "id": "dolphin",
+      "name": "Phone bridge",
+      "host": "Hub",
+      "script": "DolphinPhoneBridge.ps1",
+      "task": "RetroCloud Dolphin Phone Bridge",
+      "covers": [
+        "gc",
+        "3ds"
+      ],
+      "staleAfter": 300
+    },
+    {
+      "id": "gba",
+      "name": "GBA bridge",
+      "host": "Hub",
+      "script": "GbaSaveBridge.ps1",
+      "task": "RetroCloud GBA Save Bridge",
+      "covers": [
+        "gba"
+      ]
+    },
+    {
+      "id": "switch-eden",
+      "name": "Switch bridge",
+      "host": "Hub",
+      "script": "switch_eden_bridge.py",
+      "task": "RetroCloud Switch Eden Bridge",
+      "covers": [
+        "switch",
+        "switch-eden"
+      ],
+      "log": "../SwitchEdenBridge.log"
+    }
+  ],
+  "titleLibraries": [
+    {
+      "kind": "switch-brackets",
+      "system": "switch"
+    },
+    {
+      "kind": "3ds-headers",
+      "system": "3ds"
+    }
+  ],
+  "titleNames": {
+    "SWITCH:010000000000100D": "Switch system data"
+  },
+  "platforms": [
+    {
+      "id": "gb",
+      "name": "Game Boy",
+      "short": "GB",
+      "folder": "gb-vbam",
+      "color": "#8b8f7a",
+      "twins": true,
+      "backups": "GB",
+      "extraDevices": [
+        "N3DS"
+      ],
+      "keep": [
+        "(?i)/*.sav",
+        "(?i)/*.srm",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.(?:sav|srm)$"
+        }
+      ],
+      "nasFolder": "GB (VBA-M)"
+    },
+    {
+      "id": "gbc",
+      "name": "Game Boy Color",
+      "short": "GBC",
+      "folder": "gbc-vbam",
+      "color": "#7d55c7",
+      "twins": true,
+      "backups": "GBC",
+      "extraDevices": [
+        "N3DS"
+      ],
+      "keep": [
+        "(?i)/*.sav",
+        "(?i)/*.srm",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.(?:sav|srm)$"
+        }
+      ],
+      "nasFolder": "GBC (VBA-M)"
+    },
+    {
+      "id": "gba",
+      "name": "Game Boy Advance",
+      "short": "GBA",
+      "folder": "gba-mgba",
+      "color": "#4a3f9e",
+      "twins": true,
+      "progress": "gen3",
+      "backups": "GBA",
+      "keep": [
+        "(?i)/*.sav",
+        "(?i)/*.srm",
+        "(?i)/*.rtc"
+      ],
+      "extraDevices": [
+        "N3DS"
+      ],
+      "restore": {
+        ".sav": "{name}.sav",
+        ".srm": "{name}.srm"
+      },
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.(?:srm|sav)$"
+        }
+      ],
+      "nasFolder": "GBA (mGBA .srm)"
+    },
+    {
+      "id": "nds",
+      "name": "Nintendo DS",
+      "short": "DS",
+      "folder": "ds-melonds",
+      "color": "#3a4a63",
+      "twins": true,
+      "backups": "DS",
+      "keep": [
+        "(?i)/*.sav",
+        "(?i)/*.dsv",
+        "(?i)/*.rtc",
+        "(?i)/advanced_drastic/saves/*.dsv"
+      ],
+      "extraDevices": [
+        "N3DS"
+      ],
+      "restore": {
+        ".dsv": "advanced_drastic/saves/{name}.dsv",
+        ".sav": "{name}.sav"
+      },
+      "exclude": [
+        "^zz-synctest"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.sav$"
+        },
+        {
+          "re": "^advanced_drastic/saves/(?P<name>[^/]+)\\.dsv$",
+          "format": "dsv"
+        }
+      ],
+      "nasFolder": "DS (melonDS)"
+    },
+    {
+      "id": "3ds",
+      "name": "Nintendo 3DS",
+      "short": "3DS",
+      "folder": "3ds-citra",
+      "color": "#b8323c",
+      "keep": [
+        "(?i)/Nintendo 3DS"
+      ],
+      "extraDevices": [
+        "N3DS"
+      ],
+      "files": [
+        {
+          "re": "^Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/title/00040000/(?P<id>[0-9a-f]{8})/",
+          "resolver": "title:3ds"
+        },
+        {
+          "re": "^Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/extdata/00000000/(?P<ext>[0-9a-fA-F]{8})/",
+          "resolver": "extdata:3ds"
+        }
+      ],
+      "nasFolder": "3DS (Citra-Azahar)"
+    },
+    {
+      "id": "n64",
+      "name": "Nintendo 64",
+      "short": "N64",
+      "folder": "n64-project64",
+      "color": "#2f6e3b",
+      "keep": [
+        "(?i)/*.srm",
+        "(?i)/*.eep",
+        "(?i)/*.sra",
+        "(?i)/*.fla",
+        "(?i)/*.mpk",
+        "/*-????????????????????????????????"
+      ],
+      "aliases": "../N64SaveBridge.pairs.json",
+      "files": [
+        {
+          "re": "^(?P<dir>(?P<name>[^/]+?)-[0-9A-F]{32})/",
+          "resolver": "alias"
+        },
+        {
+          "re": "^(?P<name>[^/]+)\\.(?:srm|eep|sra|fla|mpk)$"
+        }
+      ],
+      "nasFolder": "N64 (Project64)"
+    },
+    {
+      "id": "gc",
+      "name": "GameCube",
+      "short": "GC",
+      "folder": "gc-dolphin",
+      "color": "#5a4fa3",
+      "keep": [
+        "(?i)/USA",
+        "(?i)/EUR",
+        "(?i)/JAP",
+        "(?i)/*.raw"
+      ],
+      "exclude": [
+        "(^|/)SRAM[^/]*\\.raw$"
+      ],
+      "files": [
+        {
+          "re": "^[^/]+/Card [AB]/[0-9A-Z]{2}-(?P<id>[0-9A-Z]{4})-(?P<name>[^/]+)\\.gci$",
+          "resolver": "gci"
+        }
+      ],
+      "nasFolder": "GameCube (Dolphin)"
+    },
+    {
+      "id": "wii",
+      "name": "Wii",
+      "short": "Wii",
+      "folder": "wii-dolphin",
+      "color": "#7b8794",
+      "keep": [
+        "(?i)/title"
+      ],
+      "files": [
+        {
+          "re": "^title/(?P<id>0001000[01]/[0-9a-f]{8})/data/",
+          "resolver": "wii"
+        }
+      ],
+      "nasFolder": "Wii (Dolphin)"
+    },
+    {
+      "id": "switch",
+      "name": "Nintendo Switch",
+      "short": "NS",
+      "folder": "switch-ryujinx",
+      "color": "#c8333b",
+      "keep": [
+        "(?i)/save"
+      ],
+      "exclude": [
+        "(^|/)\\.lock$"
+      ],
+      "files": [
+        {
+          "re": "^save/(?P<id>[0-9a-f]{16})/",
+          "resolver": "switch"
+        }
+      ],
+      "nasFolder": "Switch (Ryujinx)"
+    },
+    {
+      "id": "switch-eden",
+      "name": "Nintendo Switch (Eden)",
+      "short": "NS",
+      "folder": "switch-eden",
+      "nasFolder": "Switch (Eden)",
+      "color": "#c8333b",
+      "backups": "Switch",
+      "keep": [
+        "/user"
+      ],
+      "exclude": [
+        "(^|/)\\.lock$"
+      ],
+      "files": [
+        {
+          "re": "^user/save/0000000000000000/[0-9A-Fa-f]{32}/(?P<id>[0-9A-Fa-f]{16})/",
+          "resolver": "title:switch"
+        },
+        {
+          "re": "^user/save/account/[0-9A-Fa-f]{32}/(?P<id>[0-9A-Fa-f]{16})/",
+          "resolver": "title:switch"
+        },
+        {
+          "re": "^user/save/device/(?P<id>[0-9A-Fa-f]{16})/",
+          "resolver": "title:switch"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "name": "PlayStation",
+      "short": "PS1",
+      "folder": "ps1-duckstation",
+      "color": "#6b6f78",
+      "twins": true,
+      "backups": "PS1",
+      "keep": [
+        "(?i)/*.mcd",
+        "(?i)/*.mcr",
+        "(?i)/*.mc",
+        "(?i)/*.srm"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+?)(?:_\\d+)?\\.mcd$"
+        },
+        {
+          "re": "^(?P<name>[^/]+)\\.srm$"
+        }
+      ],
+      "nasFolder": "PS1 (DuckStation)"
+    },
+    {
+      "id": "ps2",
+      "name": "PlayStation 2",
+      "short": "PS2",
+      "folder": "ps2-pcsx2",
+      "color": "#2c3e7a",
+      "contents": "ps2mc",
+      "keep": [
+        "(?i)/*.ps2"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>Mcd0*(?P<num>\\d+))\\.ps2$",
+          "label": "Memory Card {num}"
+        }
+      ],
+      "nasFolder": "PS2 (PCSX2)"
+    },
+    {
+      "id": "x360",
+      "name": "Xbox 360",
+      "short": "X360",
+      "folder": "x360-xenia",
+      "color": "#3f8f3a",
+      "keep": [
+        "/????????????????"
+      ],
+      "files": [
+        {
+          "re": "^[0-9A-F]{16}/(?P<id>(?!FFFE07D1)[0-9A-F]{8})/",
+          "resolver": "title:x360"
+        }
+      ],
+      "nasFolder": "Xbox 360 (Xenia)"
+    },
+    {
+      "id": "wiiu",
+      "name": "Wii U",
+      "short": "WIIU",
+      "folder": "wiiu-cemu",
+      "color": "#1d9bd1",
+      "keep": [
+        "/00050000"
+      ],
+      "files": [
+        {
+          "re": "^00050000/(?P<id>[0-9a-f]{8})/",
+          "resolver": "title:wiiu"
+        }
+      ],
+      "nasFolder": "Wii U (Cemu)"
+    },
+    {
+      "id": "nes",
+      "name": "NES",
+      "short": "NES",
+      "folder": "nes-retroarch",
+      "nasFolder": "NES (RetroArch)",
+      "color": "#b8323c",
+      "keep": [
+        "(?i)/*.srm",
+        "(?i)/*.sav",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.srm$"
+        }
+      ]
+    },
+    {
+      "id": "snes",
+      "name": "Super Nintendo",
+      "short": "SNES",
+      "folder": "snes-retroarch",
+      "nasFolder": "SNES (RetroArch)",
+      "color": "#5b5f9e",
+      "keep": [
+        "(?i)/*.srm",
+        "(?i)/*.sav",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.srm$"
+        }
+      ]
+    },
+    {
+      "id": "sms",
+      "name": "Master System",
+      "short": "SMS",
+      "folder": "sms-retroarch",
+      "nasFolder": "Master System (RetroArch)",
+      "color": "#3a3a6a",
+      "keep": [
+        "(?i)/*.srm",
+        "(?i)/*.sav",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.srm$"
+        }
+      ]
+    },
+    {
+      "id": "gg",
+      "name": "Game Gear",
+      "short": "GG",
+      "folder": "gg-retroarch",
+      "nasFolder": "Game Gear (RetroArch)",
+      "color": "#444",
+      "keep": [
+        "(?i)/*.srm",
+        "(?i)/*.sav",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.srm$"
+        }
+      ]
+    },
+    {
+      "id": "smd",
+      "name": "Mega Drive",
+      "short": "MD",
+      "folder": "md-retroarch",
+      "nasFolder": "Mega Drive (RetroArch)",
+      "color": "#2c2c2c",
+      "keep": [
+        "(?i)/*.srm",
+        "(?i)/*.sav",
+        "(?i)/*.rtc"
+      ],
+      "files": [
+        {
+          "re": "^(?P<name>[^/]+)\\.srm$"
+        }
+      ]
+    },
+    {
+      "id": "psp",
+      "name": "PSP",
+      "short": "PSP",
+      "folder": "psp-ppsspp",
+      "nasFolder": "PSP (PPSSPP)",
+      "color": "#2b2f3a",
+      "keep": [
+        "/[A-Z][A-Z][A-Z][A-Z][0-9][0-9][0-9][0-9][0-9]*"
+      ],
+      "files": [
+        {
+          "re": "^(?P<id>[A-Z]{4}\\d{5})[^/]*/",
+          "resolver": "sfo"
+        }
+      ]
+    }
+  ]
+}

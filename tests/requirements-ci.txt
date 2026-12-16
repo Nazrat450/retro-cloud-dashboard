@@ -1,0 +1,5 @@
+# What the tests need on a fresh machine (GitHub Actions): the same versions the mini PC runs, plus pyftpdlib, which
+# only the tests use (a stand-in for the 3DS's FTP server). Update these when the mini PC's change.
+pillow==13.0.0
+cryptography==50.0.2
+pyftpdlib==2.2.0

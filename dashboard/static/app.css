@@ -1,0 +1,190 @@
+/* The installed app's own layout (Android's Retro Cloud app, or the dashboard installed from Chrome as an app), drawn as
+   the Retro Cloud Redesign page's phone app: a slim head with the page's name and who's signed in, the tabs on a floating
+   bar along the bottom (down the left side when it's on its side), saves as a list, games three across, and a ring that
+   follows a controller. Every rule is under html.app, which only the app gets (the check is at the top of index.html), so
+   browsers on a computer or a phone never see any of it. Quick on a phone: solid bars, no blur anywhere. */
+
+html.app { --navH: 64px; --railW: 88px; --barH: 58px; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; font-size: 14px; }
+html.app body { font-size: 14px; }
+
+/* ---------- the head: the page's name, who's signed in, search and your picture ---------- */
+html.app .mestrip { display: none; }
+html.app #app > .wrap { padding: 0 14px calc(var(--navH) + 44px + env(safe-area-inset-bottom, 0px)); }
+html.app nav.top { position: sticky; top: 0; z-index: 25; margin: 0 -14px; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 10px; border-radius: 0; border: 0;
+  border-bottom: 1px solid var(--line); background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; flex-wrap: nowrap; gap: 10px; min-height: var(--barH); }
+html.app nav.top .brand, html.app #tabs, html.app #refresh, html.app #updated, html.app #outBtn, html.app .search { display: none !important; }
+html.app #appTitle { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; margin-right: auto; }
+html.app #appTitle > svg { width: 26px; height: 26px; flex: none; }
+html.app #appTitle h1 { margin: 0; font: 600 19px/1.2 var(--display); }
+html.app #appTitle span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.app #appTitle > div { min-width: 0; }
+html.app .appIcon, html.app nav.top .ib { width: 34px; height: 34px; border-radius: 10px; }
+html.app .appIcon { border: 1px solid var(--line); background: var(--raise); color: var(--soft); display: inline-grid; place-items: center; padding: 0; flex: none; cursor: pointer; }
+html.app .appIcon svg { width: 17px; height: 17px; }
+html.app #probBtn.warnstate, html.app #probBtn.badstate { width: auto; }
+html.app .mechip { padding: 2px; border: 0; background: none; }
+html.app .mechip > span:not(.av), html.app .mechip > svg { display: none; }
+@media (orientation: portrait) { html.app #toolBtn, html.app #mailBtn { display: none; } }
+/* search: the magnifier opens a full-width box under the head */
+html.app.searching nav.top { flex-wrap: wrap; }
+html.app.searching nav.top .search { display: flex !important; order: 10; flex: 1 1 100%; max-width: none; margin: 0; }
+html.app.searching nav.top .search input { font-size: 16px; }
+html.app.searching nav.top .search .kbd { display: none; }
+html.app main { padding-top: 12px; }
+
+/* ---------- the tabs: a floating bar along the bottom (upright) ---------- */
+html.app #appNav { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  padding: 8px 4px; border-radius: 22px; background: var(--dlg); border: 1px solid var(--line-2); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+html.app #appNav button { border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 10.5px; font-weight: 500; padding: 2px 4px; min-height: 44px; cursor: pointer; touch-action: manipulation; }
+html.app #appNav button .pip { width: 48px; height: 26px; border-radius: 13px; display: grid; place-items: center; transition: background .15s; }
+html.app #appNav button svg { width: 21px; height: 21px; }
+html.app #appNav button.on { color: var(--accent-2); font-weight: 600; }
+html.app #appNav button.on .pip { background: var(--accent-soft); }
+html.app #appNav button.busy { opacity: .5; }   /* This device opening (it asks the dashboard for its key first) */
+html.app #foot { display: none !important; }
+
+/* ---------- on its side: the tabs down the left ---------- */
+@media (orientation: landscape) {
+  html.app #appNav { left: 0; top: 0; bottom: 0; right: auto; width: var(--railW); border-radius: 0; border: 0; border-right: 1px solid var(--line); box-shadow: none;
+    grid-auto-flow: row; grid-auto-rows: max-content; align-content: space-around; gap: 4px; padding: calc(10px + env(safe-area-inset-top, 0px)) 4px 10px calc(4px + env(safe-area-inset-left, 0px)); }
+  html.app #app > .wrap { padding: 0 18px 28px calc(var(--railW) + 18px); max-width: none; }
+  html.app nav.top { margin: 0 -18px; padding-inline: 18px; }
+  html.app nav.top .search { display: flex !important; flex: 0 1 300px; min-width: 160px; margin: 0; }
+  html.app #appSearchBtn { display: none; }
+}
+/* a small screen on its side (the Retroid Pocket Duo's bottom screen is about 575 px wide): search behind the
+   magnifier, as when upright, so the page's name and the buttons keep to one row */
+@media (orientation: landscape) and (max-width: 760px) {
+  html.app:not(.searching) nav.top .search { display: none !important; }
+  html.app #appSearchBtn { display: inline-grid; }
+  html.app nav.top .tools { flex-wrap: nowrap; }
+}
+
+/* ---------- Saves: the list ---------- */
+html.app #savesView .vhead, html.app #savesView .legend, html.app #savesView .legendq, html.app #savesView .platsec h3, html.app #savesView .libhead,
+html.app #savesView section.block:has(#devices) { display: none; }
+html.app #savesView section.block { margin-bottom: 14px; }
+html.app #savesView .chips, html.app #romsView .chips, html.app #favsView .chips, html.app .gpick { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 12px; padding: 0 14px 2px; scrollbar-width: none; }
+html.app .chips::-webkit-scrollbar, html.app .gpick::-webkit-scrollbar { display: none; }
+html.app #savesView .chip, html.app #romsView .chip { flex: none; padding: 7px 12px; border-radius: 11px; background: var(--panel); border-color: var(--line); font: 700 13px var(--display); color: var(--soft); }
+html.app #savesView .chip small, html.app #romsView .chip small { font: 500 11.5px var(--body); }
+html.app #savesView .chip .dot, html.app #romsView .chip .dot { display: none; }
+html.app #savesView .chip.on, html.app #romsView .chip.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent-2) 45%, transparent); color: var(--hi); }
+html.app .platsec { margin-bottom: 8px; }
+html.app .savegrid { grid-template-columns: 1fr; gap: 8px; }
+html.app .scard { gap: 10px; padding: 8px; border-radius: 13px; flex-wrap: wrap; contain-intrinsic-size: auto 360px auto 92px; }
+html.app .scard .cover, html.app .savegrid.list .scard .cover { width: 44px; height: 56px; border-radius: 7px; }
+html.app .scard .t { font-size: 13.5px; }
+html.app .scard .s { font-size: 11.5px; }
+html.app .scard .info { gap: 2px; }
+html.app .scard .tagrow:empty { display: none; }
+html.app .scard .dsum { display: block; font-size: 11.5px; }
+html.app .scard .pills { margin-top: 4px; }
+html.app #savesView .banner.conf { padding: 10px 12px; border-radius: 14px; gap: 10px; }
+html.app #savesView .banner.conf .cover { display: none; }
+html.app #savesView .banner.conf .grow { min-width: 0; }
+html.app #savesView .banner.conf .grow > div:nth-child(2) { font-size: 15px !important; }
+
+/* ---------- ROMs: games three across, the devices as a row of chips ---------- */
+html.app #romsView .hero, html.app #romsView section.block:has(.recent) { display: none; }
+html.app #romsView section.block { margin-bottom: 14px; }
+html.app #romsView h2.sec { font-size: 16px; margin-bottom: 8px; }
+html.app .gpick { display: flex; gap: 6px; }
+html.app .gp { flex: none; padding: 7px 12px; border-radius: 11px; gap: 8px; }
+html.app .gp .dtile { display: none; }
+html.app .gp b { font: 700 13px var(--display); }
+html.app .gp small { font-size: 11px; }
+html.app .gp.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent-2) 45%, transparent); }
+html.app #romsView .libhead { gap: 8px; margin-bottom: 10px; }
+html.app #romsView .libhead > .row:first-child > span, html.app #romsView .libhead .seg { display: none; }
+html.app .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin-top: 10px; }
+html.app .tile { gap: 4px; contain-intrinsic-size: auto 110px auto 190px; touch-action: manipulation; }
+html.app .case { border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.07); }
+html.app .case img.art { padding: 6px; filter: none; }
+html.app .case .sys { left: 5px; top: 5px; padding: 1px 5px; border-radius: 5px; font-size: 9.5px; }
+html.app .case .hack, html.app .case .st { display: none; }
+html.app .case .send { right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%; opacity: 1; background: rgba(14,12,20,.82); color: var(--accent-2); }
+html.app .case .send svg { width: 11px; height: 11px; }
+html.app .tile .t { font-size: 12px; line-height: 1.25; }
+html.app .tile .s { font-size: 10.5px; line-height: 1.3; }
+html.app .tile .info .pills, html.app .tile .info .tagrow { display: none; }
+html.app .tile:hover .case { transform: none; box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.07); }
+html.app .tile:active .case, html.app .scard:active { transform: scale(.96); transition: transform .06s; }
+@media (orientation: landscape) { html.app .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } html.app .savegrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
+
+/* ---------- a game's page ---------- */
+html.app .ghero { gap: 16px; padding: 10px 0 16px; align-items: flex-start; }
+html.app .ghero .boxart { width: 110px; }
+html.app .ghero .boxart .cover { width: 110px; height: 156px; }
+html.app .ghero .boxart img.whole { max-height: 160px; }
+html.app .ghero .txt { flex: 1 1 180px; gap: 8px; }
+html.app .ghero h1 { font-size: 24px; }
+html.app .ghero .btn.lg { padding: 9px 13px; font-size: 13.5px; }
+html.app .back { margin-top: 10px; }
+html.app .gtabs { margin: 0 -14px 16px; padding: 0 14px; }
+html.app .gtabs button { padding: 10px 12px; font-size: 14px; }
+html.app .backdrop img { filter: none; }
+
+/* ---------- windows: a full-screen sheet ---------- */
+html.app dialog.dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+html.app dialog.dlg header { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+html.app dialog.dlg .ft { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) {
+  html.app dialog.dlg { width: min(760px, 100vw); margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+}
+
+/* ---------- More: a sheet from the bottom ---------- */
+html.app #appMore { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(5,4,9,.55); }
+html.app #appMore[hidden] { display: none; }
+html.app #appMore .sheet { background: var(--dlg); border-top: 1px solid var(--line-2); border-radius: 22px 22px 0 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)); max-height: 78dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; animation: pop .16s ease-out; }
+html.app #appMore .grab { display: none; }
+html.app #appMore .title { display: block; font: 600 18px var(--display); margin-bottom: 8px; }
+html.app #appMore .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 8px; border: 0; border-radius: 11px; background: none; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+html.app #appMore .item svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+html.app #appMore .item .tag { margin-left: auto; }
+html.app #appMore .item:hover { background: var(--raise); }
+html.app #appMore .group { display: flex; align-items: center; gap: 12px; padding: 11px 8px; font-size: 14px; }
+html.app #appMore .group > span { flex: 1; }
+html.app #appMore hr { display: none; }
+html.app #appMore .close { margin-top: 10px; width: 100%; }
+@media (orientation: landscape) {
+  html.app #appMore { justify-content: center; align-items: center; }
+  html.app #appMore .sheet { border-radius: 22px; width: min(440px, 92vw); max-height: 90dvh; }
+}
+
+
+/* ---------- a controller in use: a ring on what's chosen, and what the buttons do ---------- */
+html.app.pad *:focus { outline: none; }
+html.app.pad :focus-visible, html.app.pad .padfocus { outline: 2px solid var(--accent-2) !important; outline-offset: 3px; border-radius: 12px; }
+html.app.pad .tile:focus-visible, html.app.pad .tile.padfocus { outline-offset: 4px; }
+@media (orientation: landscape) {
+  }
+@media (prefers-reduced-motion: reduce) { html.app #appNav button .pip { transition: none; } }
+
+/* quick to answer: a press you see at once */
+html.app button:active, html.app .dcard:active { filter: brightness(1.2); }
+
+/* what the controller moves to is scrolled clear of the head, the tabs and the hints, never left under them */
+html.app { scroll-padding-top: calc(var(--barH) + 16px); scroll-padding-bottom: calc(var(--navH) + 56px + env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) { html.app { scroll-padding-bottom: 24px; } }
+
+/* the round button above the tabs along the bottom (upright); sideways, the tabs are down the side */
+html.app .pagefab { bottom: calc(var(--navH) + 36px + env(safe-area-inset-bottom, 0px)); }
+html.app .fabmenu.open { bottom: calc(var(--navH) + 96px + env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) {
+  html.app .pagefab { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  html.app .fabmenu.open { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* the Controller page (More › Controller): an action, its button, Change */
+.padmap { display: grid; gap: 4px; }
+.padmap .pm { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--raise); }
+.padmap .pm b { font-size: 13px; color: var(--accent-2); white-space: nowrap; }
+
+html.app .case .hack ~ .favmark { top: 8px; }   /* (the Hack badge isn't shown in the app: the star takes the corner) */
+html.app #appFavBtn.on { color: var(--ra-gold); border-color: var(--ra-gold-line); background: var(--ra-gold-soft); }
+html.app #appFavBtn.on svg { fill: var(--ra-gold); }
+/* the bar's buttons keep to one row (the star beside the search made a wide "⚠ 9" push your picture onto a second) */
+html.app nav.top .tools { flex-wrap: nowrap; }
+@media (orientation: portrait) { html.app nav.top .tools { gap: 6px; } }
