@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Continue'
 . (@((Join-Path $PSScriptRoot 'RcSettings.ps1'), (Join-Path $PSScriptRoot '..\lib\RcSettings.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1)   # where this hub keeps things
 $BridgeId     = 'n64'
 $Dir          = (Get-RcSaveDir 'n64')
-$RomDir       = (Get-RcLibraryDir 'n64')
+$RomDir       = (Get-RcLibraryDir 'n64')   # none when the library has no N64 folder: nothing to pair then
 $BackupDir    = (Get-RcBackupDir 'N64')
 $Log          = (Get-RcHubFile 'N64SaveBridge.log')
 $StateFile    = (Get-RcHubFile 'N64SaveBridge.state.json')
@@ -197,10 +197,10 @@ while ($true) {
     try {
         Send-Heartbeat "watching $(@($state.Keys).Count) N64 saves"
         $map = [ordered]@{}
-        if (Test-Path -LiteralPath $RomDir) { Update-RomIndex }
+        if ($RomDir -and (Test-Path -LiteralPath $RomDir)) { Update-RomIndex }
         foreach ($sp in Get-Spaces) {   # the admin's saves, then each other person's (the ROM library is shared)
           Use-Space $sp
-          if ((Test-Path -LiteralPath $Dir) -and (Test-Path -LiteralPath $RomDir)) {
+          if ((Test-Path -LiteralPath $Dir) -and ($RomDir -and (Test-Path -LiteralPath $RomDir))) {
             $dirty = $false; $wrote = $false
             $entries = @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^\.st|sync-conflict|bridge-tmp|restore-tmp|~syncthing~' })
             $srmNames = @($entries | Where-Object { -not $_.PSIsContainer -and $_.Extension -eq '.srm' } | ForEach-Object { $_.BaseName })
@@ -245,7 +245,7 @@ while ($true) {
           }
         }
         Use-Space $script:HomeSpace
-        if ((Test-Path -LiteralPath $Dir) -and (Test-Path -LiteralPath $RomDir)) {   # as before: never cleared while the hub is away
+        if ((Test-Path -LiteralPath $Dir) -and ($RomDir -and (Test-Path -LiteralPath $RomDir))) {   # as before: never cleared while the hub is away
             # For the dashboard: which Project64 folder belongs to which ROM (.srm) name (the same for everyone: it comes from the ROMs).
             $json = $map | ConvertTo-Json -Compress
             if (-not (Test-Path $PairsFile) -or [IO.File]::ReadAllText($PairsFile) -ne $json) { Write-FileSafe $PairsFile $json }   # no BOM: read by Python

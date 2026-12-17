@@ -466,7 +466,7 @@ check("  in their own NAS tree, with the same folder names",
 ign = server.ST.ignores
 check("the hub's side of their folders takes only save files (their device's folder may hold the games too); the admin's are as they were",
       ign.get("gba-mgba@jo") == [server.SAVE_ONLY_NOTE, "!(?i)/*.sav", "!(?i)/*.srm", "!(?i)/*.rtc", "*"]
-      and ign.get("ds-melonds@jo") == [server.SAVE_ONLY_NOTE, "!(?i)/*.sav", "!(?i)/*.dsv", "!(?i)/*.rtc", "!(?i)/advanced_drastic/saves/*.dsv",
+      and ign.get("ds-melonds@jo") == [server.SAVE_ONLY_NOTE, "!(?i)/*.sav", "!(?i)/*.srm", "!(?i)/*.dsv", "!(?i)/*.rtc", "!(?i)/advanced_drastic/saves/*.dsv",
                                        "(?i)/advanced_drastic/saves/**", "!(?i)/advanced_drastic/saves", "(?i)/advanced_drastic/**", "!(?i)/advanced_drastic", "*"]
       and "gba-mgba" not in ign and "ds-melonds" not in ign)
 check("  saves kept in folders let those folders through whole; the 3DS one still keeps updates and DLC out; a platform without rules is left alone",
@@ -488,17 +488,24 @@ made_now = {b["id"]: b for _, p, b in calls[n:] if p.startswith("/rest/config/fo
 check("  every hour, everyone's folders are checked: anyone missing theirs gets them", {"gba-mgba@riley", "ds-melonds@riley"} <= set(made_now))
 check("  and a console added to the config (SNES, PSP...) gets its save folder on the hub, then everyone their own",
       {"snes-retroarch", "psp-ppsspp", "md-retroarch", "snes-retroarch@riley", "snes-retroarch@jo", "psp-ppsspp@jo"} <= set(made_now)
-      and made_now["snes-retroarch"]["label"] == "SNES (RetroArch)" and made_now["snes-retroarch"]["path"].endswith("/CloudSaves/SNES (RetroArch)")
+      and made_now["snes-retroarch"]["label"] == "Super Nintendo" and made_now["snes-retroarch"]["path"].endswith("/CloudSaves/SNES (RetroArch)")
       and [x["deviceID"] for x in made_now["snes-retroarch"]["devices"]] == ["HUB"]
       and made_now["psp-ppsspp@jo"]["path"].endswith("CloudSaves-Users/jo/PSP (PPSSPP)"))
 n = len(calls)
 server.setup_people()
 check("  and nothing is made twice", len(calls) == n)
 check("their folders have the plain platform names (what their phone or PC shows), not \"GBA · Jo\"",
-      next(f for f in server.ST.folders if f["id"] == "gba-mgba@jo")["label"] == "GBA")
+      next(f for f in server.ST.folders if f["id"] == "gba-mgba@jo")["label"] == "Game Boy Advance")
+was = [dict(f) for f in server.ST.folders]
+server.ST.folders = [dict(f, label="DS (melonDS)") if f["id"] == "ds-melonds" else f for f in server.ST.folders]
+server.ensure_platform_folders()
+ds_now = next(f for f in server.ST.folders if f["id"] == "ds-melonds")
+check("the hub's folders are labelled with their console, not the emulator in their NAS folder's name; only the label changes",
+      ds_now["label"] == "Nintendo DS" and {k: v for k, v in ds_now.items() if k != "label"} == {k: v for k, v in next(f for f in was if f["id"] == "ds-melonds").items() if k != "label"})
+server.ST.folders = was
 server.ST.folders = [dict(f, label="GBA · Riley") if f["id"] == "gba-mgba@riley" else f for f in server.ST.folders]
 server.setup_person("riley")
-check("  folders made with the older names are tidied to the plain ones", next(f for f in server.ST.folders if f["id"] == "gba-mgba@riley")["label"] == "GBA")
+check("  folders made with the older names are tidied to the plain ones", next(f for f in server.ST.folders if f["id"] == "gba-mgba@riley")["label"] == "Game Boy Advance")
 note = os.path.join(ROOT, "README.txt")
 server.write_readme("riley", note)
 text = open(note, encoding="utf-8").read()
@@ -1253,7 +1260,9 @@ check("  no folder for a console there's no Android emulator for (Xbox 360)", "x
 check("  and the hub shares those folders and its games folder with it straight away (the app adds them at those places)",
       on("ds-melonds@riley", TEST_EMU) and not on("ds-melonds", TEST_EMU) and plan["games"]["id"] == "roms-testemu@riley"
       and on("roms-testemu@riley", TEST_EMU) and plan["games"]["path"] == "Games" and plan["hub"] == "HUB")
-check("  the app also gets the emulator checklist", any(e["id"] == "retroarch" and "nds" not in e["consoles"] for e in plan["emulators"]))
+check("  the app also gets the emulator checklist: RetroArch plays DS too (its melonDS DS core), no separate DS app",
+      any(e["id"] == "retroarch" and "nds" in e["consoles"] and any(c["name"] == "melonDS DS" and c["saveFolder"] == "NDS" for c in e["cores"])
+          for e in plan["emulators"]) and not any(e["id"] == "melonds" for e in plan["emulators"]))
 check("  and every emulator but RetroArch (set up by the app itself) has the step-by-step guide its setup card shows",
       all(e.get("auto") or (e.get("guide") and all(isinstance(x, str) and x.strip() for x in e["guide"])) for e in plan["emulators"])
       and all(0 < (e.get("guideCheck") or {"step": 1})["step"] <= len(e.get("guide") or [1]) for e in plan["emulators"]))
@@ -1311,8 +1320,10 @@ st, pc_plan, _ = w("GET", "/api/devices/setup-plan?id=" + PC3, cookie=dc)
 pf = {f["platform"]: f for f in pc_plan["folders"]}
 check("the page gets the PC's plan: Windows paths in its folder, which emulator, its own folders only",
       st == 200 and pc_plan["root"] == "D:\\Retro Cloud" and pc_plan["device"] == PC3 and pf["nds"]["path"] == "Saves\\NDS"
-      and pf["gba"]["emulator"] == "mgba" and all(f["id"].endswith("@riley") for f in pc_plan["folders"])
-      and pc_plan["games"]["id"] == "roms-pcthree@riley" and any(e["id"] == "melonds" for e in pc_plan["emulators"]))
+      and pf["gba"]["emulator"] == "retroarch" and pf["nds"]["emulator"] == "retroarch" and all(f["id"].endswith("@riley") for f in pc_plan["folders"])
+      and pc_plan["games"]["id"] == "roms-pcthree@riley"
+      and any(e["id"] == "retroarch" and {"gb", "gbc", "gba", "nds", "n64"} <= set(e["consoles"]) for e in pc_plan["emulators"])
+      and not {e["id"] for e in pc_plan["emulators"]} & {"mgba", "melonds", "project64"})
 check("  and anyone else's page doesn't", w("GET", "/api/devices/setup-plan?id=" + PC3, cookie=mc)[0] == 403)
 st, _, _ = w("POST", "/api/devices/setup-report", {"deviceID": PC3, "consoles": {
     "gba": {"state": "saved", "path": "D:\\Retro Cloud\\Saves\\GBA", "emulator": "mgba"},

@@ -11,8 +11,12 @@ see where every save is, sort out conflicts, send games to devices and play them
 
 - **Saves that follow you**: GB, GBC, GBA, DS, 3DS, N64, GameCube, Wii, Wii U, Switch, PS1, PS2, PSP, Xbox 360, NES,
   SNES, Mega Drive, Master System and Game Gear. Small "bridges" on the hub turn one emulator's save into another's
-  (melonDS `.sav` ↔ DraStic `.dsv`, VBA-M `.sav` ↔ RetroArch `.srm`, Project64 ↔ RetroArch N64, DuckStation ↔ RetroArch
-  PS1, Ryujinx ↔ Eden for Switch, and a homebrew 3DS's own saves).
+  (RetroArch `.srm` ↔ DraStic `.dsv` on handhelds and melonDS / VBA-M `.sav`, DuckStation ↔ RetroArch PS1, Ryujinx ↔
+  Eden for Switch, Project64 ↔ RetroArch N64, and a homebrew 3DS's own saves).
+- **Simple to set up**: RetroArch plays most consoles, on PCs and Android alike (GB, GBC, GBA, DS, N64, NES, SNES, Mega
+  Drive, Master System and Game Gear; on Android also PS1, GameCube and Wii), so there's one emulator to set up and one
+  RetroAchievements sign-in. The rest get the best emulator for them: Dolphin, DuckStation and PCSX2 on PCs, and Azahar,
+  PPSSPP, Cemu, Ryujinx / Eden and ARMSX2 where RetroArch has nothing as good.
 - **Never lose a save**: an emulator writing back a stale copy is caught and undone, two different saves are held side
   by side until you choose, everything replaced is backed up first, and every older copy can be restored.
 - **Your game library**: one place for all your ROMs (on this PC or a NAS), with box art, grouping of versions and

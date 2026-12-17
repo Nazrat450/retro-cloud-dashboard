@@ -16,6 +16,7 @@ phone bridge (apply_adb_phone).
 
 Standard library only, like the rest of the hub's Python.
 """
+import hashlib
 import json
 import os
 
@@ -81,6 +82,13 @@ def apply_adb_phone(cfg):
     cfg["platforms"] = [dict(p, adbDevice={"device": phone["device"], "state": "../dolphin-bridge.state.json"}) if p.get("id") == "gc" else p
                         for p in cfg.get("platforms") or []]
     return cfg
+
+
+def lock_name(bridge, hub_dir):
+    """The name of a bridge's one-copy lock: the bridge and its hub's folder (a short fingerprint of it), so two hubs
+    on one PC (the setup wizard's --instance) each run their own bridges. Same as Get-RcLockName in RcSettings.ps1."""
+    full = os.path.abspath(hub_dir).rstrip("\\/").lower()
+    return f"Global\\RetroCloud-bridge-{bridge}-{hashlib.sha1(full.encode('utf-8')).hexdigest()[:8]}"
 
 
 def load(dash=None):

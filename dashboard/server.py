@@ -1163,7 +1163,9 @@ STEAM_WAIT_DAYS = 7   # a request their PC hasn't picked up by then is taken bac
 STEAM_PY = ("https://www.python.org/ftp/python/3.13.16/python-3.13.16-embed-amd64.zip",
             "97dae5274cc54867065e8d5a3226e48c35017ed332a0fdb0e27d5b5821961297")
 STEAM_LAUNCH = {   # a sensible start for each console's options in the setup ({rom}: the game); they can change it
-    "gba": '-f "{rom}"', "nds": '-f "{rom}"', "3ds": '-f "{rom}"', "ps1": '-batch -fullscreen "{rom}"', "ps2": '-batch -fullscreen "{rom}"',
+    "gb": '-L cores\\gambatte_libretro.dll -f "{rom}"', "gbc": '-L cores\\gambatte_libretro.dll -f "{rom}"',
+    "gba": '-L cores\\mgba_libretro.dll -f "{rom}"', "nds": '-L cores\\melondsds_libretro.dll -f "{rom}"',
+    "n64": '-L cores\\mupen64plus_next_libretro.dll -f "{rom}"', "3ds": '-f "{rom}"', "ps1": '-batch -fullscreen "{rom}"', "ps2": '-batch -fullscreen "{rom}"',
     "gc": '-b -e "{rom}"', "wii": '-b -e "{rom}"', "switch": '--fullscreen "{rom}"', "wiiu": '-f -g "{rom}"',
     "snes": '-L cores\\snes9x_libretro.dll -f "{rom}"', "nes": '-L cores\\fceumm_libretro.dll -f "{rom}"',
     "sms": '-L cores\\genesis_plus_gx_libretro.dll -f "{rom}"', "gg": '-L cores\\genesis_plus_gx_libretro.dll -f "{rom}"',
@@ -3062,7 +3064,7 @@ def restart_hung_bridges():
         LAST_KICK[x["id"]] = now
         if not may_kick(x["id"], x.get("name") or x["id"], f"no heartbeat for {int((now - hb['t']) / 60)} min"):
             continue
-        script = x["script"].replace("'", "")
+        script = os.path.join(HUB_DIR, x["script"]).replace("'", "")   # (this install's own copy: never another install's on the same PC)
         # never this PowerShell itself: its own command line holds the script's name too, and it would stop itself first
         ps = (f"Get-CimInstance Win32_Process | Where-Object {{ $_.ProcessId -ne $PID -and $_.Name -match '^(python|pythonw|powershell)\\.exe$' "
               f"-and $_.CommandLine -like '*{script}*' -and $_.CommandLine -notlike '*Get-CimInstance*' }} | "
@@ -3885,24 +3887,21 @@ ANDROID_IGNORES = {
 # None = an emulator with no such setting (Dolphin, Ryujinx, Xenia): the person opens its own folder from its menu and
 # pastes where it is, and the folder goes there instead.
 PC_SAVES = {
-    "gba": ("Saves/GBA", "mgba"), "gb": ("Saves/GB", "retroarch"), "gbc": ("Saves/GBC", "retroarch"), "nes": ("Saves/NES", "retroarch"),
+    "gba": ("Saves/GBA", "retroarch"), "gb": ("Saves/GB", "retroarch"), "gbc": ("Saves/GBC", "retroarch"), "nes": ("Saves/NES", "retroarch"),
     "snes": ("Saves/SNES", "retroarch"), "smd": ("Saves/MD", "retroarch"), "sms": ("Saves/SMS", "retroarch"), "gg": ("Saves/GG", "retroarch"),
-    "nds": ("Saves/NDS", "melonds"), "n64": ("Saves/N64", "project64"), "ps1": ("Saves/PS1", "duckstation"), "ps2": ("Saves/PS2", "pcsx2"),
+    "nds": ("Saves/NDS", "retroarch"), "n64": ("Saves/N64", "retroarch"), "ps1": ("Saves/PS1", "duckstation"), "ps2": ("Saves/PS2", "pcsx2"),
     "wiiu": ("Saves/WIIU/mlc01/usr/save", "cemu"), "3ds": ("Saves/3DS/sdmc", "azahar"), "psp": ("Saves/PSP/PSP/SAVEDATA", "ppsspp"),
     "gc": (None, "dolphin"), "wii": (None, "dolphin"), "switch": (None, "ryujinx"), "x360": (None, "xenia"),
 }
 # The setting to change in each Windows emulator ({path}: that console's folder; {root}: the Retro Cloud folder).
 PC_EMULATORS = [
-    {"id": "retroarch", "name": "RetroArch", "consoles": ["gb", "gbc", "nes", "snes", "smd", "sms", "gg"], "get": "https://www.retroarch.com/?page=platforms",
-     "steps": ["Settings → Directory → Save Files: {root}\\Saves", "Settings → Saving → Sort Saves into Folders by Content Directory: On",
+    {"id": "retroarch", "name": "RetroArch", "consoles": ["gb", "gbc", "gba", "nds", "n64", "nes", "snes", "smd", "sms", "gg"],
+     "get": "https://www.retroarch.com/?page=platforms",
+     "steps": ["Online Updater → Core Downloader: Gambatte (GB, GBC), mGBA (GBA), melonDS DS (DS), Mupen64Plus-Next (N64), "
+               "FCEUmm (NES), Snes9x (SNES), Genesis Plus GX (Mega Drive, Master System, Game Gear)",
+               "Settings → Directory → Save Files: {root}\\Saves", "Settings → Saving → Sort Saves into Folders by Content Directory: On",
                "Settings → Saving → Sort Saves into Folders by Core Name: Off",
                "Open games from {root}\\Games\\<console>, so each save lands in Saves\\<console>"]},
-    {"id": "mgba", "name": "mGBA", "consoles": ["gba"], "get": "https://mgba.io/downloads.html",
-     "steps": ["Tools → Settings → Paths → Save games: {path}"]},
-    {"id": "melonds", "name": "melonDS", "consoles": ["nds"], "get": "https://melonds.kuribo64.net/downloads.php",
-     "steps": ["Config → Path settings → Save files path: {path}"]},
-    {"id": "project64", "name": "Project64", "consoles": ["n64"], "get": "https://www.pj64-emu.com/",
-     "steps": ["Options → Settings → Directories → Native Saves: Use selected, {path}"]},
     {"id": "duckstation", "name": "DuckStation", "consoles": ["ps1"], "get": "https://www.duckstation.org/",
      "steps": ["Settings → Memory Cards → Memory Card Directory: {path}", "Memory Card 1: Separate Card Per Game (File Title)"]},   # named after the game file, like the handhelds' .srm
     {"id": "pcsx2", "name": "PCSX2", "consoles": ["ps2"], "get": "https://pcsx2.net/downloads",
@@ -3929,7 +3928,7 @@ PC_EMULATORS = [
 # firmware). "files" picks only some of an item's files. The app gets them from /api/device/toolbox (see device_toolbox).
 ANDROID_EMULATORS = [
     {"id": "retroarch", "name": "RetroArch", "packages": ["com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32"],
-     "consoles": ["gb", "gbc", "gba", "nes", "snes", "smd", "sms", "gg", "ps1", "n64", "gc", "wii"], "notPlayStore": True,
+     "consoles": ["gb", "gbc", "gba", "nds", "nes", "snes", "smd", "sms", "gg", "ps1", "n64", "gc", "wii"], "notPlayStore": True,
      "get": "https://www.retroarch.com/?page=platforms",
      # its stable build is made for an older Android, so Google Play Protect warns once while installing it (its newer
      # builds don't, but they no longer take cores from other apps, so Set up RetroArch for me couldn't add them)
@@ -3942,6 +3941,8 @@ ANDROID_EMULATORS = [
                {"file": "fceumm", "name": "FCEUmm", "saveFolder": "NES"},
                {"file": "snes9x", "name": "Snes9x", "saveFolder": "SNES"}, {"file": "genesis_plus_gx", "name": "Genesis Plus GX", "saves": ["MD", "SMS", "GG"]},
                {"file": "pcsx_rearmed", "name": "PCSX-ReARMed", "saveFolder": "PS1"}, {"file": "mupen64plus_next_gles3", "name": "Mupen64Plus-Next", "saveFolder": "N64"},
+               # melonDS DS keeps the same raw save as the melonDS app, as <game>.srm (the DS bridge keeps a .sav twin)
+               {"file": "melondsds", "name": "melonDS DS", "saveFolder": "NDS"},
                # the Dolphin core's library name is "dolphin-emu"; its saves stay in RetroArch/saves/dolphin-emu/User
                {"file": "dolphin", "name": "Dolphin", "configName": "dolphin-emu", "ownSaveFolder": True}],
      # other cores someone may pick from RetroArch's own downloader: not installed by the app, but their saves go to the
@@ -3952,29 +3953,22 @@ ANDROID_EMULATORS = [
                    {"name": "Snes9x 2010", "saveFolder": "SNES"}, {"name": "bsnes", "saveFolder": "SNES"},
                    {"name": "PicoDrive", "saves": ["MD", "SMS", "GG"]}, {"name": "Gearsystem", "saves": ["SMS", "GG"]}, {"name": "SMS Plus GX", "saves": ["SMS", "GG"]},
                    {"name": "Beetle PSX", "saveFolder": "PS1"}, {"name": "Beetle PSX HW", "saveFolder": "PS1"}, {"name": "SwanStation", "saveFolder": "PS1"},
-                   {"name": "ParaLLEl N64", "saveFolder": "N64"}],
+                   {"name": "ParaLLEl N64", "saveFolder": "N64"}, {"name": "melonDS", "saveFolder": "NDS"}],
      "folderAliases": {"GB": ["GB", "gameboy", "Game Boy", "Nintendo Game Boy"], "GBC": ["GBC", "gameboycolor", "Game Boy Color", "Game Boy Colour"],
                        "GBA": ["GBA", "gameboyadvance", "Game Boy Advance"],
                        "MD": ["MD", "SMD", "megadrive", "Mega Drive", "genesis", "Sega Genesis", "Sega Mega Drive"],
                        "SMS": ["SMS", "mastersystem", "Master System", "Sega Master System"], "GG": ["GG", "gamegear", "Game Gear", "Sega Game Gear"]},
      "coreBase": "https://buildbot.libretro.com/nightly/android/latest/",
-     # PCSX-ReARMed plays better with a real PS1 BIOS: into RetroArch's system folder (Install my emulators puts it there)
-     "fetch": [{"item": "ps1-bios", "to": "~/RetroArch/system", "files": ["scph5500.bin", "scph5501.bin", "scph5502.bin"]}],
+     # PCSX-ReARMed plays better with a real PS1 BIOS, and melonDS DS uses the DS one when it's there (it has its own
+     # otherwise): into RetroArch's system folder (Install my emulators puts them there)
+     "fetch": [{"item": "ps1-bios", "to": "~/RetroArch/system", "files": ["scph5500.bin", "scph5501.bin", "scph5502.bin"]},
+               {"item": "ds-bios", "to": "~/RetroArch/system", "files": ["bios7.bin", "bios9.bin", "firmware.bin"]}],
      "system": ["https://buildbot.libretro.com/assets/system/Dolphin.zip"],
      # core options it needs: PCSX ReARMed otherwise makes a shared "memory card 2" in the PS1 save folder
      "coreOptions": {"PCSX-ReARMed": {"pcsx_rearmed_memcard2": "none"}},
      "steps": ["Tap Set up RetroArch for me: it installs every core and sets the save folder (close RetroArch first). When RetroArch asks for its storage, tap OK, then Allow",
                "Or by hand: Settings → Directory → Save Files: pick the Retro Cloud/Saves folder",
                "Settings → Saving → Sort Saves into Folders by Content Directory: On, and by Core Name: Off"]},
-    {"id": "melonds", "name": "melonDS", "packages": ["me.magnum.melonds"], "consoles": ["nds"],
-     "fetch": [{"item": "ds-bios", "to": "BIOS/NDS", "files": ["bios7.bin", "bios9.bin", "firmware.bin"]}],
-     "get": "https://github.com/rafaelvcaetano/melonDS-android/releases",
-     "steps": ["Settings → Save Files → Save next to ROM file: Off", "Save file directory: pick Retro Cloud/Saves/NDS"],
-     "guide": ["Tap SET ROM DIRECTORY",
-               "Open Retro Cloud › Games › NDS, then tap USE THIS FOLDER and Allow",
-               "Tap ⋮ (top right) › Settings › Save Files",
-               "Turn OFF 'Save next to ROM file'",
-               "Tap Save file directory, open Retro Cloud › Saves › NDS, tap USE THIS FOLDER and Allow"]},
     {"id": "azahar", "name": "Azahar", "packages": ["io.github.lime3ds.android", "org.azahar_emu.azahar"], "consoles": ["3ds"],
      "get": "https://github.com/azahar-emu/azahar/releases",
      "steps": ["When it first asks for a user folder, pick Retro Cloud/Saves/3DS",
@@ -4078,7 +4072,7 @@ def setup_plan(did, kind=None):
         if p["id"] not in table or p.get("folder") not in on_hub:   # a console they have no cloud folder for yet
             continue
         sysid = "switch" if p["id"] == "switch-eden" else p["id"]
-        f = {"platform": p["id"], "id": p["folder"], "label": p.get("label") or p.get("nasFolder") or p["name"], "name": p["name"],
+        f = {"platform": p["id"], "id": p["folder"], "label": p.get("label") or p["name"], "name": p["name"],   # the console, not the emulator in the hub's folder name
              "console": console_dir(sysid), "path": rel if android else rel and rel.replace("/", "\\")}
         if not android:
             f["emulator"] = PC_SAVES[p["id"]][1]
@@ -4489,17 +4483,21 @@ def write_readme(uid, path):
 def ensure_platform_folders():
     """A console added to config.json with a "nasFolder" (SNES, PSP...): its save folder on the hub and its Syncthing
     folder on the hub (shared with the hub only, like everyone's: devices are added from the page). Only what's missing
-    is made; then setup_person makes everyone else's copy."""
-    folders = {f["id"] for f in ST.get("/rest/config/folders")}
+    is made; then setup_person makes everyone else's copy. Each one is labelled with its console's name (an older label,
+    the NAS folder's name with the emulator in it, is tidied: only the label changes, never its id or folder)."""
+    folders = {f["id"]: f for f in ST.get("/rest/config/folders")}
     my_id = ST.get("/rest/system/status")["myID"]
     made = []
     for plat in CFG.platforms():
-        if not plat.get("nasFolder") or plat.get("folder") in folders:
+        have = folders.get(plat.get("folder"))
+        if have and have.get("label") != plat["name"]:
+            ST.call("PUT", f"/rest/config/folders/{have['id']}", dict(have, label=plat["name"]))
+        if not plat.get("nasFolder") or have:
             continue
         path = CFG.get("nasRoot").rstrip("/" + chr(92)) + "/" + plat["nasFolder"]
         os.makedirs(path, exist_ok=True)
         ST.call("PUT", f"/rest/config/folders/{plat['folder']}", {
-            "id": plat["folder"], "label": plat["nasFolder"], "path": path, "type": "sendreceive",
+            "id": plat["folder"], "label": plat["name"], "path": path, "type": "sendreceive",
             "devices": [{"deviceID": my_id, "introducedBy": "", "encryptionPassword": ""}],
             "rescanIntervalS": 3600, "fsWatcherEnabled": False, "modTimeWindowS": 2})
         made.append(plat["folder"])
@@ -9931,7 +9929,7 @@ PLAY_SYSTEMS = {
     "sms": {"core": "genesis_plus_gx", "formats": ["srm"], "new": "srm"},
     "gg": {"core": "genesis_plus_gx", "formats": ["srm"], "new": "srm"},
     "n64": {"core": "mupen64plus_next", "formats": ["srm"], "new": "srm"},
-    "nds": {"core": "melonds", "formats": ["sav", "dsv"], "new": "sav"},
+    "nds": {"core": "melonds", "formats": ["sav", "srm", "dsv"], "new": "sav"},
     "ps1": {"core": "pcsx_rearmed", "formats": ["srm", "mcd"], "new": "srm"},
     "psp": {"core": "ppsspp", "folder": True, "threads": True},
 }

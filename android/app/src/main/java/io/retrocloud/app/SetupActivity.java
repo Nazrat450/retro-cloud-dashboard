@@ -845,6 +845,11 @@ public class SetupActivity extends Activity {
         });
     }
 
+    /** Android 13 and later grey out "show over other apps" for an app installed from a downloaded file (not the Play
+     *  Store) until it's allowed in the app's own App info: said wherever the app asks for it. */
+    static final String RESTRICTED = " Greyed out, or \"App was denied access\"? Open Retro Cloud's App info, tap ⋮ (top right), "
+            + "Allow restricted settings, then switch it on.";
+
     /** The cores are on the device: the install service hands them to RetroArch, if it may show its progress card. */
     private void handOver(List<File> cores, String pkg, Intent then) {
         if (!android.provider.Settings.canDrawOverlays(this)) {
@@ -852,7 +857,7 @@ public class SetupActivity extends Activity {
             pendingPkg = pkg;
             pendingThen = then;
             raSay("Last step: let Retro Cloud show over other apps (it shows its progress while RetroArch opens for each core). "
-                    + "Switch it on for Retro Cloud, then come back.");
+                    + "Switch it on for Retro Cloud, then come back." + RESTRICTED);
             startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
             return;
         }
@@ -929,7 +934,7 @@ public class SetupActivity extends Activity {
         if (!android.provider.Settings.canDrawOverlays(this)) {
             pendingGuide = true;
             guideSay("First: let Retro Cloud show over other apps. It puts a small card over each emulator saying exactly what to tap. "
-                    + "Switch it on for Retro Cloud, then come back.");
+                    + "Switch it on for Retro Cloud, then come back." + RESTRICTED);
             startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
             return;
         }

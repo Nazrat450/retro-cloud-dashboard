@@ -184,7 +184,7 @@ async function loadStatus(cfg) {
   try {
     ST = await api("/api/status?target=" + encodeURIComponent(A.target));
     if (cfg !== undefined) ST.syncthing = await api("/api/syncthing", { config: cfg });
-    if (ST.previous && !loadStatus.applied) applyPrevious(ST.previous);
+    if (ST.previous && !loadStatus.applied) { A.target = ST.target || A.target; applyPrevious(ST.previous); }
   } catch (e) { $("#checks").innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; return; }
   const s = ST.syncthing, row = (ok, title, text) => `<div class="check"><span class="dot ${ok === true ? "ok" : ok === false ? "bad" : "warn"}"></span><div><b>${title}</b><span class="hint">${text}</span></div></div>`;
   $("#checks").innerHTML =

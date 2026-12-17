@@ -16,10 +16,15 @@
 #      can serve stale timestamps and fool the bridges,
 #   5. starts everything, or restarts the PC with -Reboot.
 # Safe to re-run: running bridges notice their new script and restart themselves.
+#
+# -TaskPrefix names the scheduled tasks ("RetroCloud" by default: "RetroCloud Dashboard", ...). A second Retro Cloud on
+# the same PC (a test install beside a real one) gets its own, e.g. -TaskPrefix "RetroCloud Test", and its own -Target
+# and -Port, so neither ever touches the other's tasks or files.
 param(
     [string]$Target = 'C:\RetroCloud',
     [string]$User   = $env:USERNAME,
     [int]$Port      = 8790,
+    [string]$TaskPrefix = 'RetroCloud',
     [switch]$NetworkSaves,
     [switch]$NoStart,
     [switch]$Reboot
@@ -63,25 +68,25 @@ if (-not $python) { $python = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\P
 if (-not $python) { throw "Python 3 (pythonw.exe) not found - install it from python.org first" }
 $ps = '--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File'
 $tasks = [ordered]@{
-    'RetroCloud Dashboard'            = @($python, "`"$Target\dashboard\server.py`"")
-    'RetroCloud DS Save Bridge'       = @('conhost.exe', "$ps `"$Target\DsSaveBridge.ps1`"")
-    'RetroCloud GBA Save Bridge'      = @('conhost.exe', "$ps `"$Target\GbaSaveBridge.ps1`"")
-    'RetroCloud GBC Save Bridge'      = @('conhost.exe', "$ps `"$Target\GbcSaveBridge.ps1`"")
-    'RetroCloud GB Save Bridge'       = @('conhost.exe', "$ps `"$Target\GbSaveBridge.ps1`"")
-    'RetroCloud PS1 Save Bridge'      = @('conhost.exe', "$ps `"$Target\Ps1SaveBridge.ps1`"")
-    'RetroCloud N64 Save Bridge'      = @('conhost.exe', "$ps `"$Target\N64SaveBridge.ps1`"")
-    'RetroCloud 3DS Bridge'           = @($python, "`"$Target\threeds_bridge.py`"")
-    'RetroCloud Switch Eden Bridge'   = @($python, "`"$Target\switch_eden_bridge.py`"")
-    'RetroCloud Dolphin Phone Bridge' = @('conhost.exe', "$ps `"$Target\DolphinPhoneBridge.ps1`"")
+    "$TaskPrefix Dashboard"            = @($python, "`"$Target\dashboard\server.py`"")
+    "$TaskPrefix DS Save Bridge"       = @('conhost.exe', "$ps `"$Target\DsSaveBridge.ps1`"")
+    "$TaskPrefix GBA Save Bridge"      = @('conhost.exe', "$ps `"$Target\GbaSaveBridge.ps1`"")
+    "$TaskPrefix GBC Save Bridge"      = @('conhost.exe', "$ps `"$Target\GbcSaveBridge.ps1`"")
+    "$TaskPrefix GB Save Bridge"       = @('conhost.exe', "$ps `"$Target\GbSaveBridge.ps1`"")
+    "$TaskPrefix PS1 Save Bridge"      = @('conhost.exe', "$ps `"$Target\Ps1SaveBridge.ps1`"")
+    "$TaskPrefix N64 Save Bridge"      = @('conhost.exe', "$ps `"$Target\N64SaveBridge.ps1`"")
+    "$TaskPrefix 3DS Bridge"           = @($python, "`"$Target\threeds_bridge.py`"")
+    "$TaskPrefix Switch Eden Bridge"   = @($python, "`"$Target\switch_eden_bridge.py`"")
+    "$TaskPrefix Dolphin Phone Bridge" = @('conhost.exe', "$ps `"$Target\DolphinPhoneBridge.ps1`"")
 }
 $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 999 `
     -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $principal = New-ScheduledTaskPrincipal -UserId $User -LogonType Interactive -RunLevel Limited
 foreach ($name in $tasks.Keys) {
     $exe, $arg = $tasks[$name]
-    $action = New-ScheduledTaskAction -Execute $exe -Argument $arg -WorkingDirectory $(if ($name -eq 'RetroCloud Dashboard') { "$Target\dashboard" } else { $Target })
+    $action = New-ScheduledTaskAction -Execute $exe -Argument $arg -WorkingDirectory $(if ($name -eq "$TaskPrefix Dashboard") { "$Target\dashboard" } else { $Target })
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $User
-    if ($name -eq 'RetroCloud Dashboard') {
+    if ($name -eq "$TaskPrefix Dashboard") {
         # Watchdog: after an update the dashboard replaces itself and Task Scheduler stops tracking it, so try every
         # 5 minutes too. A try while it's running finds the port taken and leaves at once. (It restarts the bridges.)
         $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)).Repetition
@@ -90,14 +95,23 @@ foreach ($name in $tasks.Keys) {
     "  $name"
 }
 
-"== Firewall: dashboard port $Port, local network only"
-Get-NetFirewallRule -DisplayName 'Retro Cloud Dashboard' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName 'Retro Cloud Dashboard' -Direction Inbound -Protocol TCP -LocalPort $Port -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null
-"== Firewall: 3DS module check-ins on port 5010, local network only"
-Get-NetFirewallRule -DisplayName 'Retro Cloud 3DS' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName 'Retro Cloud 3DS' -Direction Inbound -Protocol TCP -LocalPort 5010 -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$fw = if ($TaskPrefix -eq 'RetroCloud') { 'Retro Cloud' } else { $TaskPrefix }   # the firewall rules' names
+if ($admin) {
+    "== Firewall: dashboard port $Port, local network only"
+    Get-NetFirewallRule -DisplayName "$fw Dashboard" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName "$fw Dashboard" -Direction Inbound -Protocol TCP -LocalPort $Port -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null
+    "== Firewall: 3DS module check-ins on port 5010, local network only"
+    Get-NetFirewallRule -DisplayName "$fw 3DS" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName "$fw 3DS" -Direction Inbound -Protocol TCP -LocalPort 5010 -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null
+} else {
+    "!! Not running as administrator: the firewall rules weren't added, so other devices can't reach the dashboard yet."
+    "   Run Setup.bat again and say Yes to Windows' question (this PC itself can use it already)."
+}
 
-if ($NetworkSaves) {
+if ($NetworkSaves -and -not $admin) {
+    "!! Not running as administrator: the network-share setting (SMB cache) wasn't changed. Run Setup.bat again as administrator."
+} elseif ($NetworkSaves) {
     "== SMB client: no metadata caching (always read fresh timestamps from the network share)"
     $k = 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters'
     foreach ($n in 'FileInfoCacheLifetime', 'FileNotFoundCacheLifetime', 'DirectoryCacheLifetime') { New-ItemProperty -Path $k -Name $n -PropertyType DWord -Value 0 -Force | Out-Null }

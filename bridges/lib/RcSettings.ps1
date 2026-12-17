@@ -78,6 +78,15 @@ function Get-RcLibraryDir([string]$system) {
 
 function Get-RcHubDir { $script:RcHubDir }
 
+function Get-RcLockName([string]$id) {
+    # The name of a bridge's one-copy lock: the bridge and this hub's folder (a short fingerprint of it), so two hubs on
+    # one PC (the setup wizard's --instance) each run their own bridges. Same as hubsettings.lock_name.
+    $sha = [Security.Cryptography.SHA1]::Create()
+    $full = [IO.Path]::GetFullPath("$script:RcHubDir").TrimEnd('\').ToLowerInvariant()
+    $hash = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($full))[0..3] | ForEach-Object { $_.ToString('x2') })
+    return "Global\RetroCloud-bridge-$id-$hash"
+}
+
 function Get-RcHubFile([string]$name) { [IO.Path]::Combine($script:RcHubDir, $name) }
 
 function Get-RcAdbPhone {

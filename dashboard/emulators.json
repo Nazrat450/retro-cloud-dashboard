@@ -29,9 +29,9 @@
    "folder": "GB (VBA-M)",
    "pc": [
     {
-     "name": "VisualBoyAdvance-M",
-     "url": "https://visualboyadvance-m.org/",
-     "saves": ".sav"
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "phone": [
@@ -62,9 +62,9 @@
    "folder": "GBC (VBA-M)",
    "pc": [
     {
-     "name": "VisualBoyAdvance-M",
-     "url": "https://visualboyadvance-m.org/",
-     "saves": ".sav"
+     "name": "RetroArch (Gambatte core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "phone": [
@@ -95,14 +95,9 @@
    "folder": "GBA (mGBA .srm)",
    "pc": [
     {
-     "name": "mGBA",
-     "url": "https://mgba.io/",
-     "saves": ".sav"
-    },
-    {
-     "name": "VisualBoyAdvance-M",
-     "url": "https://visualboyadvance-m.org/",
-     "saves": ".sav"
+     "name": "RetroArch (mGBA core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "phone": [
@@ -120,11 +115,6 @@
     }
    ],
    "deck": [
-    {
-     "name": "mGBA",
-     "url": "https://mgba.io/",
-     "saves": ".sav"
-    },
     {
      "name": "RetroArch (mGBA core)",
      "url": "https://www.retroarch.com/",
@@ -211,14 +201,14 @@
    "folder": "N64 (Project64)",
    "pc": [
     {
-     "name": "Project64",
-     "url": "https://www.pj64-emu.com/",
-     "saves": "its Save folder"
+     "name": "RetroArch (Mupen64Plus-Next core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "phone": [
     {
-     "name": "RetroArch (Mupen64Plus-Next or ParaLLEl core)",
+     "name": "RetroArch (Mupen64Plus-Next core)",
      "url": "https://www.retroarch.com/",
      "saves": ".srm"
     }
@@ -244,16 +234,16 @@
    "folder": "DS (melonDS)",
    "pc": [
     {
-     "name": "melonDS",
-     "url": "https://melonds.kuribo64.net/",
-     "saves": ".sav"
+     "name": "RetroArch (melonDS DS core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "phone": [
     {
-     "name": "melonDS for Android",
-     "url": "https://github.com/rafaelvcaetano/melonDS-android",
-     "saves": ".sav"
+     "name": "RetroArch (melonDS DS core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "n3ds": [
@@ -265,9 +255,9 @@
    ],
    "deck": [
     {
-     "name": "melonDS",
-     "url": "https://melonds.kuribo64.net/",
-     "saves": ".sav"
+     "name": "RetroArch (melonDS DS core)",
+     "url": "https://www.retroarch.com/",
+     "saves": ".srm"
     }
    ],
    "handheld": [

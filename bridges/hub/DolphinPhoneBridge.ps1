@@ -120,7 +120,7 @@ function Restart-IfUpdated {
 # One copy at a time: two would push and pull the same saves over each other. A second copy (a restart racing the old
 # one, the task started by hand) waits for the first to let go, or leaves quietly.
 function Lock-Bridge {
-    $m = New-Object Threading.Mutex($false, 'Global\RetroCloud-bridge-dolphin')
+    $m = New-Object Threading.Mutex($false, (Get-RcLockName 'dolphin'))
     $got = $false
     try { $got = $m.WaitOne([TimeSpan]::FromSeconds(30)) }
     catch {   # the last copy ended without letting go (a restart, a crash): it's this one's now

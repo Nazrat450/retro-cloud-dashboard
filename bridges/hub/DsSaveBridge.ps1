@@ -1,7 +1,8 @@
 # Retro Cloud DS save bridge (runs on the hub).
 # The Knulli handheld runs DS games in Advanced DraStic, which keeps saves as "<rom>.dsv" in
 # advanced_drastic\saves inside the cloud DS folder. A .dsv is the raw battery save plus a 122-byte
-# DeSmuME footer. melonDS on your PC uses the raw "<rom>.sav" at the folder root.
+# DeSmuME footer. melonDS uses the raw "<rom>.sav" at the folder root, and RetroArch's melonDS DS core the same raw
+# save as "<rom>.srm" beside it: each .sav is kept in step with its .dsv and its .srm twin.
 # Pairing rules (content-aware, stale write-back protection, backups) live in ..\lib\BridgeCore.ps1.
 $ErrorActionPreference = 'Continue'
 . (@((Join-Path $PSScriptRoot 'RcSettings.ps1'), (Join-Path $PSScriptRoot '..\lib\RcSettings.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1)   # where this hub keeps things
@@ -38,7 +39,12 @@ function Scan-Hub {
 }
 
 $SavSide = @{
-    label = 'PC .sav'; canWrite = $true
+    label = 'melonDS .sav'; canWrite = $true
+    read  = { param($p) return ,[IO.File]::ReadAllBytes($p) }
+    write = { param([byte[]]$data, $p, $stamp) Write-Bytes $data $p $stamp }
+}
+$SrmSide = @{
+    label = 'RetroArch .srm'; canWrite = $true
     read  = { param($p) return ,[IO.File]::ReadAllBytes($p) }
     write = { param([byte[]]$data, $p, $stamp) Write-Bytes $data $p $stamp }
 }
@@ -67,14 +73,20 @@ while ($true) {
         Send-Heartbeat "watching $(@($state.Keys).Count) DS saves"
         foreach ($sp in Get-Spaces) {   # the admin's saves, then each other person's
             Use-Space $sp
-            if (-not (Test-Path -LiteralPath $DsvDir)) { continue }
+            if (-not (Test-Path -LiteralPath $SavDir)) { continue }
+            $drastic = Test-Path -LiteralPath $DsvDir   # .dsv twins only for someone whose folder has DraStic's saves folder
             $dirty = $false; $wrote = $false
-            $names = @(Get-ChildItem -LiteralPath $SavDir -Filter *.sav -File -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath $DsvDir -Filter *.dsv -File -Force -ErrorAction SilentlyContinue) |
+            $names = @(Get-ChildItem -LiteralPath $SavDir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.sav', '.srm' }) +
+                     @(Get-ChildItem -LiteralPath $DsvDir -Filter *.dsv -File -Force -ErrorAction SilentlyContinue) |
                      Where-Object { $_.Name -notmatch 'sync-conflict|bridge-tmp|restore-tmp' } | ForEach-Object { $_.BaseName } | Sort-Object -Unique
             foreach ($n in $names) {
                 $s = $SavSide.Clone(); $s.path = Join-Path $SavDir "$n.sav"
                 $d = $DsvSide.Clone(); $d.path = Join-Path $DsvDir "$n.dsv"
-                if (Sync-Twins "$($sp.prefix)$n" $s $d) { $wrote = $true }
+                $r = $SrmSide.Clone(); $r.path = Join-Path $SavDir "$n.srm"
+                # the .sav is the middle one: a save made in any of the three reaches the other two (the .srm pair has
+                # its own key, so the .sav/.dsv pairs' state from before stays as it was)
+                if (Sync-Twins "$($sp.prefix)$n|srm" $s $r) { $wrote = $true }
+                if ($drastic -and (Sync-Twins "$($sp.prefix)$n" $s $d)) { $wrote = $true }
             }
             if ($wrote -or $dirty) { Save-State $state }
             if ($wrote) { Start-Sleep -Milliseconds 1500; Scan-Hub }   # let the SMB write flush, then nudge the hub to index+push

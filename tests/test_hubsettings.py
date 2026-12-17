@@ -134,17 +134,18 @@ answers = {"saves": "D:\\Retro\\Saves\\", "library": "D:\\Games", "toolbox": "D:
            "phone": {"on": True, "name": "Phone", "serial": "0a1b2c3d", "syncthing": "PHONEP2-PHONEP3-PHONEP4-PHONEP5-PHONEP6-PHONEP7-PHONEPA-PHONEPB"},
            "handheld": {"on": True, "name": "Handheld", "address": "192.0.2.30", "syncthing": ""},
            "n3ds": {"on": True, "name": "3DS", "address": "192.0.2.40"}, "appFingerprints": "AA:BB, CC:DD"}
-hc = wizard.hub_config(answers, "C:/st/config.xml", "http://127.0.0.1:8384")
+hc = wizard.hub_config(answers, "C:/st/config.xml", "http://127.0.0.1:8384", "HUBHUB2-HUBHUB3-HUBHUB4-HUBHUB5-HUBHUB6-HUBHUB7-HUBHUBA-HUBHUBB")
 devs = hc["library"]["devices"]
 check("the settings the wizard writes: the folders (without a trailing slash), the public address, the fingerprints",
       hc["nasRoot"] == "D:\\Retro\\Saves" and hc["public"]["url"] == "https://retro.example.com" and hc["androidApp"]["fingerprints"] == ["AA:BB", "CC:DD"]
       and hc["syncthing"] == {"configXml": "C:/st/config.xml", "url": "http://127.0.0.1:8384"})
 check("  each device the hub reaches: a PC over SSH on its games drive, the phone over ADB, the handheld's share, the 3DS",
       devs["PC"]["host"] == "you@192.0.2.20" and devs["PC"]["drive"] == "E" and devs["PC"]["systems"]["gba"] == "E:/Games/Game Boy Advance"
-      and devs["PC"]["syncthing"] == "PCPCPC2" and devs["PHONE"]["via"] == "adb" and hc["adbPhone"]["serial"] == "0a1b2c3d"
+      and devs["PC"]["syncthing"] == "PCPCPC2" and devs["PC"]["azahar"] == "C:/Users/you/AppData/Roaming/Azahar/sdmc" and devs["PHONE"]["via"] == "adb" and hc["adbPhone"]["serial"] == "0a1b2c3d"
       and devs["HANDHELD"]["share"] == "\\\\192.0.2.30\\share" and "syncthing" not in devs["HANDHELD"]
       and hc["extraDevices"][0]["address"] == "192.0.2.40" and devs["N3DS"]["type"] == "n3ds")
 none = wizard.hub_config(dict(answers, pc={"on": False}, phone={"on": False}, handheld={"on": False}, n3ds={"on": False}, appFingerprints=""), "", "")
+check("  the hub is named Retro Cloud hub on everyone's pages, not after the PC", hc["devices"]["HUBHUB2-HUBHUB3-HUBHUB4-HUBHUB5-HUBHUB6-HUBHUB7-HUBHUBA-HUBHUBB"] == {"label": "Retro Cloud hub", "type": "hub"})
 check("  none ticked: no devices, no phone, no fingerprints", none["library"]["devices"] == {} and none["extraDevices"] == []
       and "adbPhone" not in none and "androidApp" not in none)
 cores = os.path.join(ROOT, "retro-cloud-browser-cores.zip")
@@ -165,10 +166,21 @@ except ValueError:
 check("  a zip reaching outside its folders is refused, nothing unpacked", refused and not os.path.exists(os.path.join(target, "dashboard", "escape.txt")))
 check("a release zip is found beside Setup.bat, or the one chosen", wizard.find_zip("no-such-*.zip") == ""
       and wizard.find_cores_zip(cores) == cores and wizard.find_zip("x", os.path.join(ROOT, "missing.zip")) == "")
+real_run = wizard.run
+wizard.run = lambda cmd, timeout=120, **kw: (0, '"D:\\Retro Cloud\\dashboard\\server.py"')
+check("running Setup again finds the install wherever it is (its Dashboard task says)", wizard.installed_target() == "D:\\Retro Cloud")
+wizard.run = lambda cmd, timeout=120, **kw: (0, "")
+check("  and nothing when Retro Cloud isn't installed", wizard.installed_target() == "")
+wizard.run = real_run
 wizard.DEMO["on"] = True
 check("the demo stands in for this PC (for screenshots): nothing of the real one", wizard.status("")["syncthing"]["id"].startswith("ABCDEF2")
       and wizard.tailscale_funnel(8791)["url"].endswith("example-tailnet.ts.net"))
 wizard.DEMO["on"] = False
+
+check("two hubs on one PC get different bridge locks; the same hub always the same one, however its folder is written",
+      hubsettings.lock_name("ds", "C:\\RetroCloud") != hubsettings.lock_name("ds", "D:\\RetroCloud Sandbox")
+      and hubsettings.lock_name("ds", "C:\\RetroCloud") == hubsettings.lock_name("ds", "c:/retrocloud/")
+      and hubsettings.lock_name("ds", "C:\\RetroCloud").startswith("Global\\RetroCloud-bridge-ds-"))
 
 shutil.rmtree(ROOT, ignore_errors=True)
 print(f"RESULT: {fails} failure(s)")

@@ -578,7 +578,9 @@ function Sync-TwinsCore($key, $a, $b) {
 if (-not $LockWaitSec) { $LockWaitSec = 30 }
 function Lock-Bridge {
     if (-not $BridgeId -or $script:BridgeLock) { return }
-    $m = New-Object Threading.Mutex($false, "Global\RetroCloud-bridge-$BridgeId")
+    # (the hub's folder is in the name when RcSettings.ps1 is loaded, as every bridge does; else the bridge's alone)
+    $name = if (Get-Command Get-RcLockName -ErrorAction SilentlyContinue) { Get-RcLockName $BridgeId } else { "Global\RetroCloud-bridge-$BridgeId" }
+    $m = New-Object Threading.Mutex($false, $name)
     $got = $false
     try { $got = $m.WaitOne([TimeSpan]::FromSeconds($LockWaitSec)) }
     catch {   # the last copy ended without letting go (a restart, a crash): it's this one's now

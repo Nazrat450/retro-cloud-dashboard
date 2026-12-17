@@ -854,10 +854,10 @@ async function renderEmus() {
   };
   const mine = admin ? [] : E.requests;
   const suggest = `<button class="btn primary" type="button" id="suggestBtn">${ic(I.plus, 15)}Suggest an emulator</button>`;
-  $("#emusView").innerHTML = `<div class="vhead"><div><h1>Emulators that sync</h1><p>Use these and your saves sync between your devices by themselves; the hub converts them between emulators. Point each emulator's save folder at the matching Retro Cloud folder Syncthing made (its name is under each console).</p></div>
+  $("#emusView").innerHTML = `<div class="vhead"><div><h1>Emulators that sync</h1><p>Use these and your saves sync between your devices by themselves; the hub converts them between emulators. Point each emulator's save folder at the matching Retro Cloud folder Syncthing made (named after the console).</p></div>
       ${admin ? `<span class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="noteBtn">Note one for later</button>${suggest}</span>` : suggest}</div>
     <div class="scroll"><table class="t emu"><thead><tr><th>Console</th>${cols.map(p => `<th>${dart(EMU_ART[p.id] || "other", 26)}<div style="margin-top:4px">${esc(p.name)}</div></th>`).join("")}</tr></thead>
-      <tbody>${E.consoles.map(c => `<tr><td><b>${esc(c.name)}</b><div class="mono muted">${esc(c.folder)}</div></td>${cols.map(p => cell(c, p)).join("")}</tr>`).join("")}</tbody></table></div>
+      <tbody>${E.consoles.map(c => `<tr><td><b>${esc(c.name)}</b></td>${cols.map(p => cell(c, p)).join("")}</tr>`).join("")}</tbody></table></div>
     ${mine.length ? `<section class="block" style="margin-top:28px"><h2 class="sec">Your suggestions</h2>${mine.map(r => reqRow(r, false)).join("")}</section>` : ""}`;
   $("#suggestBtn").onclick = () => suggestDialog(false);
   if ($("#noteBtn")) $("#noteBtn").onclick = () => suggestDialog(true);

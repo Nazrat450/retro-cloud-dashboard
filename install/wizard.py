@@ -162,6 +162,16 @@ def tailscale_name():
 
 
 DEMO = {"on": False, "dry": False}   # --demo / --dry-run (see the top)
+INSTANCE = {"prefix": "RetroCloud"}   # --instance: the scheduled tasks' names (a second install on one PC gets its own)
+
+
+def installed_target():
+    """Where Retro Cloud is already installed on this PC (its Dashboard task says), or "" when it isn't: running Setup
+    again picks up the earlier answers wherever the install folder is."""
+    code, out = run(["powershell", "-NoProfile", "-Command",
+                     f"(Get-ScheduledTask -TaskName '{INSTANCE['prefix']} Dashboard' -ErrorAction SilentlyContinue).Actions[0].Arguments"], timeout=30)
+    m = re.search(r'"?([^"]+)\\dashboard\\server\.py', out or "") if code == 0 else None
+    return m.group(1) if m else ""
 
 
 def status(target):
@@ -174,6 +184,8 @@ def status(target):
                 "previous": None, "hasAdmin": False, "user": "you",
                 "consoles": [{"id": s["id"], "name": s["name"], "folder": s["folder"], "ext": s.get("ext") or [], "folders": bool(s.get("folders"))}
                              for s in DEFAULTS["library"]["systems"]]}
+    if not os.path.isfile(os.path.join(target, "dashboard", "data", hubsettings.HUB_FILE)):
+        target = installed_target() or target   # (installed somewhere else: that's the one to update)
     prev = hubsettings._read(os.path.join(target, "dashboard", "data", hubsettings.HUB_FILE), None)
     cfg = find_syncthing_config((prev or {}).get("syncthing", {}).get("configXml", "") if prev else "")
     users = []
@@ -191,6 +203,7 @@ def status(target):
         "cloudflared": bool(find_program("cloudflared", r"C:\Program Files (x86)\cloudflared\cloudflared.exe", r"C:\Program Files\cloudflared\cloudflared.exe")),
         "sshKeygen": bool(find_program("ssh-keygen", r"C:\Windows\System32\OpenSSH\ssh-keygen.exe")),
         "previous": prev,
+        "target": target,
         "coresZip": find_cores_zip(),
         "hasAdmin": any(u.get("role") == "admin" for u in users),
         "user": os.environ.get("USERNAME", ""),
@@ -367,6 +380,8 @@ def device_entries(a, cfg_systems):
             "drive": (base[:1] if re.match(r"^[A-Za-z]:", base) else "C").upper(), "state": "data/device-PC.json",
             "accepts": {"3ds": [".3ds", ".cci", ".cxi"]},
             "systems": {s["id"]: f"{base}/{folders.get(s['id']) or s['folder']}" for s in cfg_systems if folders.get(s["id"], s["folder"])},
+            # Azahar's SD card for that Windows user (3DS mods, updates and DLC go into it)
+            "azahar": f"C:/Users/{pc['user'].strip()}/AppData/Roaming/Azahar/sdmc",
         }
         if pc.get("syncthing"):
             devices["PC"]["syncthing"] = pc["syncthing"].strip().upper()[:7]
@@ -436,7 +451,7 @@ def install_cores(zp, target):
     return unpack(zp, os.path.join(target, "dashboard", "data", "emulatorjs"), ("ra", "rc"), "browser cores")
 
 
-def hub_config(a, st_cfg, st_url):
+def hub_config(a, st_cfg, st_url, hub_id=None):
     """data/hub-config.json from the answers: only what's this hub's own."""
     systems = DEFAULTS["library"]["systems"]
     devices, extra, adb_phone = device_entries(a, systems)
@@ -453,8 +468,14 @@ def hub_config(a, st_cfg, st_url):
         "libraryFolders": {sid: name for sid, name in (a.get("libraryFolders") or {}).items()},
         "extraDevices": extra,
     }
+    if hub_id:   # the hub on everyone's pages: "Retro Cloud hub", not the PC's own name (Syncthing names it after the PC)
+        out["devices"] = {hub_id: {"label": "Retro Cloud hub", "type": "hub"}}
     if adb_phone:
         out["adbPhone"] = adb_phone
+    if INSTANCE["prefix"] != "RetroCloud":   # a second install: the dashboard looks after its own bridges' tasks, by their names
+        out["bridges"] = [dict(b, task=b["task"].replace("RetroCloud ", INSTANCE["prefix"] + " ", 1)) if b.get("task") else b
+                          for b in DEFAULTS.get("bridges") or []]
+        out["public"]["port"] = int(a.get("publicPort") or 8791)
     fps = [x.strip() for x in (a.get("appFingerprints") or "").replace(",", "\n").splitlines() if x.strip()]
     if fps:
         out["androidApp"] = {"fingerprints": fps}
@@ -484,7 +505,7 @@ def install(a):
         network = any(str(a.get(k) or "").startswith(("\\\\", "//")) for k in ("saves", "library", "toolbox"))
         JOB.say(f"Copying Retro Cloud into {target} and registering its tasks (install-hub.ps1)")
         cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(HERE, "install-hub.ps1"),
-               "-Target", target, "-Port", str(int(a.get("port") or 8790)), "-NoStart"] + (["-NetworkSaves"] if network else [])
+               "-Target", target, "-Port", str(int(a.get("port") or 8790)), "-TaskPrefix", INSTANCE["prefix"], "-NoStart"] + (["-NetworkSaves"] if network else [])
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=CREATE_NO_WINDOW)
         for line in p.stdout:
             JOB.say("   " + line.decode("utf-8", "replace").rstrip())
@@ -494,7 +515,7 @@ def install(a):
         data = os.path.join(target, "dashboard", "data")
         os.makedirs(data, exist_ok=True)
         JOB.say("Writing this hub's settings (dashboard\\data\\hub-config.json)")
-        cfg = hub_config(a, st["config"], st["url"])
+        cfg = hub_config(a, st["config"], st["url"], st.get("id"))
         tmp = os.path.join(data, hubsettings.HUB_FILE + ".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
@@ -547,7 +568,7 @@ def install(a):
 
         JOB.say("Starting Retro Cloud")
         code, out = run(["powershell", "-NoProfile", "-Command",
-                         "Get-ScheduledTask -TaskName 'RetroCloud *' | Start-ScheduledTask"], timeout=60)
+                         f"Get-ScheduledTask -TaskName '{INSTANCE['prefix']} *' | Start-ScheduledTask"], timeout=60)
         port = int(a.get("port") or 8790)
         for _ in range(60):
             try:
@@ -687,8 +708,12 @@ def main(argv=None):
     ap.add_argument("--no-browser", action="store_true", help="don't open the page (print its address only)")
     ap.add_argument("--dry-run", action="store_true", help="go through every step but change nothing (only the settings file is written)")
     ap.add_argument("--demo", action="store_true", help="a made-up PC for screenshots (implies --dry-run)")
+    ap.add_argument("--instance", default="", help="a second Retro Cloud on this PC (a test install): its scheduled tasks are "
+                                                   "named 'RetroCloud <instance> ...' so the first one's are never touched")
     args = ap.parse_args(argv)
     DEMO["on"], DEMO["dry"] = args.demo, args.demo or args.dry_run
+    if args.instance:
+        INSTANCE["prefix"] = "RetroCloud " + re.sub(r"[^A-Za-z0-9 ]", "", args.instance).strip()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     url = f"http://127.0.0.1:{args.port}/?k={TOKEN}"
     print("Retro Cloud setup is open in your browser. If it didn't open, go to:\n\n  " + url + "\n\nLeave this window open until it's finished.")

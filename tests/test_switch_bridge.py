@@ -471,7 +471,7 @@ def other_copy():   # another copy of the bridge, holding its lock
     import ctypes
     k = ctypes.windll.kernel32
     k.CreateMutexW.restype = ctypes.c_void_p
-    h = k.CreateMutexW(None, False, "Global\\RetroCloud-bridge-switch-eden")
+    h = k.CreateMutexW(None, False, bridge.hubsettings.lock_name("switch-eden", bridge.HERE))   # this copy's own lock
     k.WaitForSingleObject(ctypes.c_void_p(h), 5000)
     grab.set()
     done.wait(10)

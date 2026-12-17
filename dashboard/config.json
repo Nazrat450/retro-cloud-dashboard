@@ -32,7 +32,7 @@
         "name": "Android emulators",
         "appOnly": true,
         "for": "Android phones and handhelds (the Retro Cloud app installs them for you)",
-        "how": "In the Retro Cloud app: This device → Set up this device → Install my emulators gets every one that's missing and Android asks you to OK each. Or install any of them by hand from here. Official builds of RetroArch, melonDS, Azahar, PPSSPP, Eden, ARMSX2, Cemu and Syncthing-Fork.",
+        "how": "In the Retro Cloud app: This device → Set up this device → Install my emulators gets every one that's missing and Android asks you to OK each. Or install any of them by hand from here. Official builds of RetroArch, Azahar, PPSSPP, Eden, ARMSX2, Cemu and Syncthing-Fork.",
         "src": "Android/Emulators",
         "include": [
           "*.apk"
@@ -66,8 +66,8 @@
         "id": "ds-bios",
         "section": "BIOS files",
         "name": "Nintendo DS and DSi BIOS and firmware",
-        "for": "melonDS (PC and Android)",
-        "how": "melonDS works without these, but some games need them. PC: Config → Emu settings → DS-mode tab: pick bios9.bin, bios7.bin and firmware.bin and tick “Use external BIOS/firmware files”; the dsi_ files go on the DSi-mode tab. Android: Settings → System → BIOS folder, then unzip into it.",
+        "for": "RetroArch's melonDS DS core (PC and Android)",
+        "how": "melonDS DS works without these, but some games need them. PC: unzip into RetroArch's system folder (or run the BIOS installer from the Toolbox). Android: the Retro Cloud app puts them there for you (Install my emulators).",
         "src": "BIOS/Nintendo DS",
         "rename": {
           "biosnds7.bin": "bios7.bin",
@@ -522,6 +522,7 @@
       "backups": "DS",
       "keep": [
         "(?i)/*.sav",
+        "(?i)/*.srm",
         "(?i)/*.dsv",
         "(?i)/*.rtc",
         "(?i)/advanced_drastic/saves/*.dsv"
@@ -531,14 +532,15 @@
       ],
       "restore": {
         ".dsv": "advanced_drastic/saves/{name}.dsv",
-        ".sav": "{name}.sav"
+        ".sav": "{name}.sav",
+        ".srm": "{name}.srm"
       },
       "exclude": [
         "^zz-synctest"
       ],
       "files": [
         {
-          "re": "^(?P<name>[^/]+)\\.sav$"
+          "re": "^(?P<name>[^/]+)\\.(?:sav|srm)$"
         },
         {
           "re": "^advanced_drastic/saves/(?P<name>[^/]+)\\.dsv$",

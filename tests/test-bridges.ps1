@@ -127,6 +127,20 @@ try { Run $r } finally { $lockFile.Dispose() }
 Check "  a save that can't be read is skipped too; the rest carry on" ((FH "$d\K.sav") -eq (DsvData "$dsv\K.dsv") -and
     (Select-String -Path "$d\log.txt" -Pattern 'L : couldn''t be synced this pass' -Quiet))
 Check "  every save written leaves no temporary file" (-not (Get-ChildItem $d -Recurse -Filter '*.bridge-tmp') -and -not (Get-ChildItem $bk -Filter '*.part'))
+# two hubs on one PC (the wizard's --instance): each bridge's one-copy lock carries its hub's folder
+$env:RC_HUB_DIR = 'C:\RetroCloud'; . (Join-Path $Repo 'bridges\lib\RcSettings.ps1'); $l1 = Get-RcLockName 'ds'
+$env:RC_HUB_DIR = 'D:\RetroCloud Sandbox\'; . (Join-Path $Repo 'bridges\lib\RcSettings.ps1'); $l2 = Get-RcLockName 'ds'
+Remove-Item Env:RC_HUB_DIR
+Check "two hubs on one PC get different bridge locks (one doesn't stop the other's bridges)" ($l1 -ne $l2 -and $l1 -like 'Global\RetroCloud-bridge-ds-*')
+# RetroArch's melonDS DS core keeps the same raw save as <rom>.srm: a .srm twin beside each .sav
+Check "every DS .sav also has a RetroArch .srm twin with the same data" ((Test-Path "$d\G.srm") -and (FH "$d\G.srm") -eq (FH "$d\G.sav"))
+$m1 = Rand 8192 81; $m2 = Rand 8192 82
+Put "$d\M.srm" $m1 30; Run2 $r; Start-Sleep -Seconds 4; Run2 $r
+Check "a save made only in RetroArch (.srm) reaches melonDS (.sav) and the handheld (.dsv)" (
+    (FH "$d\M.sav") -eq (Md5Of $m1) -and (DsvData "$dsv\M.dsv") -eq (Md5Of $m1))
+Put "$d\M.srm" $m2 0; Start-Sleep -Seconds 4; Run $r; Start-Sleep -Seconds 4; Run $r
+Check "  new progress in RetroArch reaches the other two" ((FH "$d\M.sav") -eq (Md5Of $m2) -and (DsvData "$dsv\M.dsv") -eq (Md5Of $m2))
+Check "  and the replaced .sav was backed up first" ((Backups $bk 'M~*.sav') -ge 1)
 
 "DS bridge (backups can't be written)"
 $d = Join-Path $Root 'dsnobk'; $dsv = Join-Path $d 'advanced_drastic\saves'; New-Item -ItemType Directory $dsv -Force | Out-Null
@@ -257,7 +271,8 @@ $ys = @(Get-ChildItem $bk -Filter 'Y~*.sav' | ForEach-Object Name | Sort-Object)
 Check "old backups go by the time in their names (newest name kept), not the file's own time" (
     $ys.Count -eq 25 -and $ys[0] -eq 'Y~20200103-000000~replaced.sav' -and ($ys | Where-Object { $_ -notlike 'Y~2020*' }).Count -eq 1)
 # one copy of each bridge at a time: a second one leaves quietly while the first runs
-$lock = New-Object Threading.Mutex($true, 'Global\RetroCloud-bridge-gba')
+$env:RC_HUB_DIR = $d; . (Join-Path $d 'RcSettings.ps1'); $lockName = Get-RcLockName 'gba'; Remove-Item Env:RC_HUB_DIR   # this test hub's GBA lock
+$lock = New-Object Threading.Mutex($true, $lockName)
 $y3 = Rand 4096 97; Put "$d\Y.srm" $y3 5
 $r1 = Make-Runner 'bridges\hub\GbaSaveBridge.ps1' ($repl + @{ '$SettleMs     = 3000' = '$SettleMs     = 3000; $LockWaitSec = 1' }) $d
 try { Run $r1 } finally { $lock.ReleaseMutex(); $lock.Dispose() }
@@ -531,7 +546,7 @@ $lines += @'
 . (Join-Path $PSScriptRoot 'RcSettings.ps1')
 $out = [ordered]@{ saves = Get-RcSavesRoot; ds = Get-RcSaveDir 'nds'; bk = Get-RcBackupDir 'DS'; n64 = Get-RcLibraryDir 'n64'; ps1 = Get-RcLibraryDir 'ps1'
     none = Get-RcLibraryDir 'snes'; hub = Get-RcHubDir; log = Get-RcHubFile 'x.log'; url = Get-RcDashboardUrl; st = Get-RcStUrl; key = Get-RcStKey
-    phone = (Get-RcAdbPhone).Serial; phoneId = (Get-RcAdbPhone).Syncthing }
+    phone = (Get-RcAdbPhone).Serial; phoneId = (Get-RcAdbPhone).Syncthing; lock = Get-RcLockName 'ds' }
 try { Get-RcSaveDir 'gb' | Out-Null; $out.noName = 'no error' } catch { $out.noName = "$_" }
 $out | ConvertTo-Json -Compress
 '@
@@ -544,6 +559,7 @@ Check "  backups beside the saves unless the hub says otherwise" ($j.bk -eq 'D:\
 Check "  a console's games in the library, by the library's own folder name where the wizard found one" ($j.n64 -eq 'D:\Games\Nintendo 64' -and $j.ps1 -eq 'D:\Games\PSX' -and -not $j.none)
 Check "  the bridge's own files beside it, the dashboard on the hub's port, Syncthing's address and key" ($j.hub -eq $sd -and $j.log -eq "$sd\x.log" -and $j.url -eq 'http://127.0.0.1:9100' -and $j.st -eq 'http://127.0.0.1:8384' -and $j.key -eq 'abc123')
 Check "  the admin's phone for the phone bridge" ($j.phone -eq '0a1b2c3d' -and $j.phoneId -eq 'PHONEP2-X')
+Check "  each bridge's one-copy lock is named after the bridge and this hub's folder" ($j.lock -like 'Global\RetroCloud-bridge-ds-????????')
 Check "  a console with no save folder name says so instead of guessing" ($j.noName -match 'nasFolder')
 [IO.File]::WriteAllText("$sd\dashboard\data\hub-config.json", '{}')
 $env:RC_DASHBOARD_DIR = "$sd\dashboard"; $env:RC_HUB_CONFIG = ''

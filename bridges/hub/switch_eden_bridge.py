@@ -870,7 +870,7 @@ def single_instance(wait=30):
     import ctypes
     k = ctypes.windll.kernel32
     k.CreateMutexW.restype = ctypes.c_void_p
-    h = k.CreateMutexW(None, False, "Global\\RetroCloud-bridge-switch-eden")
+    h = k.CreateMutexW(None, False, hubsettings.lock_name("switch-eden", HERE))
     if k.WaitForSingleObject(ctypes.c_void_p(h), int(wait * 1000)) not in (0, 0x80):   # ours, or let go by a copy that ended
         log("another copy of this bridge is already running: this one stops")
         sys.exit(0)

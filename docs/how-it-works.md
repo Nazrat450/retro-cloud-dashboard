@@ -2,8 +2,8 @@
 
 ```
    Your PC              Phone / tablet           Knulli handheld           Nintendo 3DS
- (melonDS, VBA-M,      (RetroArch, Dolphin,     (DraStic, RetroArch)      (its own saves,
-  Ryujinx, PCSX2...)    Eden, Azahar...)                                    homebrew module)
+ (RetroArch, Dolphin,  (RetroArch, Azahar,      (DraStic, RetroArch)      (its own saves,
+  DuckStation...)       PPSSPP, Eden...)                                    homebrew module)
         │                     │                         │                        │
         └──── Syncthing ──────┴────── Syncthing ────────┘                  Wi-Fi (ftpd + module)
                               │                                                  │
@@ -33,10 +33,10 @@ and, for the PowerShell bridges, [RcSettings.ps1](../bridges/lib/RcSettings.ps1)
 
 | Bridge | Converts |
 |---|---|
-| `DsSaveBridge.ps1` | DS: melonDS `.sav` ↔ DraStic `.dsv` (raw save + a 122-byte footer) |
+| `DsSaveBridge.ps1` | DS: melonDS `.sav` ↔ RetroArch's melonDS DS `.srm` (the same raw save) ↔ DraStic `.dsv` (raw save + a 122-byte footer) |
 | `GbaSaveBridge.ps1`, `GbcSaveBridge.ps1`, `GbSaveBridge.ps1` | VBA-M / mGBA `.sav` ↔ RetroArch `.srm` |
 | `Ps1SaveBridge.ps1` | DuckStation memory cards `.mcd` ↔ RetroArch `.srm` |
-| `N64SaveBridge.ps1` | Project64's per-type files ↔ RetroArch's one `.srm` |
+| `N64SaveBridge.ps1` | Project64's per-type files (PCs set up with Project64) ↔ RetroArch's one `.srm` |
 | `switch_eden_bridge.py` | Switch: Ryujinx ↔ Eden (Android) |
 | `threeds_bridge.py` | A homebrew 3DS's own saves (DS, GBA, Virtual Console, 3DS), over its Wi-Fi |
 | `DolphinPhoneBridge.ps1` | GameCube saves on Android (which Android hides from Syncthing), over ADB |

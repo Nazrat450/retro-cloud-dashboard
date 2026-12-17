@@ -17,20 +17,39 @@ wizard's **Devices** step. All of it is optional.
 - [Nintendo 3DS](#nintendo-3ds)
 - [Other people's devices](#other-peoples-devices)
 
+## Which emulators
+
+RetroArch for every console it plays well, so most of a device's setup is one emulator, set up once. The dashboard's
+**Emulators** tab has the full list per kind of device.
+
+| | PC (Windows, Mac, Linux, Steam Deck) | Android |
+|---|---|---|
+| GB, GBC, GBA, DS, N64, NES, SNES, Mega Drive, Master System, Game Gear | RetroArch | RetroArch |
+| PS1 | DuckStation | RetroArch |
+| GameCube, Wii | Dolphin | RetroArch (its Dolphin core, which keeps saves where Syncthing can reach them) |
+| 3DS, PSP, PS2, Wii U, Switch | Azahar, PPSSPP, PCSX2, Cemu, Ryujinx | Azahar, PPSSPP, ARMSX2, Cemu, Eden |
+
+RetroArch's cores: Gambatte (GB, GBC), mGBA (GBA), melonDS DS (DS), Mupen64Plus-Next (N64), FCEUmm (NES), Snes9x (SNES),
+Genesis Plus GX (Mega Drive, Master System, Game Gear), and on Android PCSX-ReARMed (PS1) and Dolphin. PCs set up before
+with melonDS, mGBA, VBA-M or Project64 keep working: the bridges still turn their saves into RetroArch's.
+
 ## Android
 
 1. Install **Syncthing-Fork** (GitHub or F-Droid) and open it once.
 2. Install the **Retro Cloud app** from the dashboard's Toolbox and sign in (you build it once for your hub:
    [android/README.md](../android/README.md)). Without the app, use **Add a device → Android → Set it up by hand**.
-3. In the app: **This device → Set up this device**. It installs your emulators, adds the save folders in
-   Syncthing-Fork and ticks each console off once its first save arrives.
+3. In the app: **This device → Set up this device**. It installs your emulators (RetroArch with all its cores, then
+   Azahar, PPSSPP, ARMSX2, Eden and Cemu), adds the save folders in Syncthing-Fork and ticks each console off once its
+   first save arrives.
 
 Use RetroArch from retroarch.com, not the Play Store: the Play Store copy keeps its saves where no other app can reach.
 
 ### Your own phone over ADB (optional)
 
-Android hides some emulators' saves from every app, Syncthing included (standalone Dolphin's GameCube saves). The hub
-can carry those itself over Android's **Wireless debugging**, and copy games and box art to the phone:
+Android hides some emulators' saves from every app, Syncthing included (the standalone Dolphin app's GameCube saves:
+the app's setup uses RetroArch's Dolphin core instead, which doesn't have this problem). For a phone that already uses
+the Dolphin app, the hub can carry those saves itself over Android's **Wireless debugging**, and copy games and box art
+to the phone:
 
 1. In the setup wizard, tick **Your Android phone (over ADB)** and give its ADB serial and Syncthing device ID. Setup
    fetches Google's ADB tools into `C:\RetroCloud\platform-tools`.

@@ -7,17 +7,26 @@ plugins {
 // to a web view inside the app. Everything else you see is the dashboard, so it never needs rebuilding when the
 // dashboard changes, except "This device" (src/main/java): a native screen that finds the console folders on the
 // device and downloads NAS games into them.
-// Your hub's public address (no https://, no path): the Tailscale Funnel or Cloudflare Tunnel name the setup wizard
-// gave it (docs/remote-access.md). Give it when building, e.g.
+// Which hub the app opens. Usually its public address (no https://, no path): the Tailscale Funnel or Cloudflare Tunnel
+// name the setup wizard gave it (docs/remote-access.md):
 //     gradle assembleRelease -Pretrocloud.host=retro.example.com
-// or put retrocloud.host=retro.example.com in android/local.properties (never committed).
+// A hub with no public address: its home address instead, the one browsers at home use (the app then works on the
+// home Wi-Fi only, in a browser tab inside the app rather than full screen):
+//     gradle assembleRelease -Pretrocloud.url=http://192.168.50.10:8790
+// Either can go in android/local.properties instead (never committed): retrocloud.host=... or retrocloud.url=...
 def localProps = new Properties()
 def localFile = rootProject.file("local.properties")
 if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
-def host = (findProperty("retrocloud.host") ?: localProps["retrocloud.host"] ?: System.getenv("RETROCLOUD_HOST") ?: "").toString().trim()
-if (!host) {
-    throw new GradleException("Say which hub this app opens: -Pretrocloud.host=<your public address>, or retrocloud.host=... in android/local.properties")
+def prop = { String k, String env -> (findProperty(k) ?: localProps[k] ?: System.getenv(env) ?: "").toString().trim() }
+def hubUrl = prop("retrocloud.url", "RETROCLOUD_URL").replaceAll('/+$', "")
+def host = prop("retrocloud.host", "RETROCLOUD_HOST")
+if (!hubUrl && host) hubUrl = "https://" + host
+if (!hubUrl) {
+    throw new GradleException("Say which hub this app opens: -Pretrocloud.host=<your public address> (or -Pretrocloud.url=http://<hub>:8790 for a home-only hub), or the same in android/local.properties")
 }
+def hubUri = new URI(hubUrl)
+host = hubUri.host   // (for the links the app opens: the address's name, without a port)
+def cleartext = hubUri.scheme == "http"   // a home address: plain http, allowed for this app
 
 // The signing key lives outside the repo (android/keystore.properties, gitignored): storeFile, storePassword,
 // keyAlias, keyPassword. Every build must use the same key, or the app won't update and the site won't trust it.
@@ -33,12 +42,12 @@ android {
         applicationId "io.retrocloud.app"
         minSdk 24
         targetSdk 36
-        versionCode 41
-        versionName "1.13.0"
-        manifestPlaceholders = [host: host, launchUrl: "https://" + host + "/"]
+        versionCode 42
+        versionName "1.14.0"
+        manifestPlaceholders = [host: host, launchUrl: hubUrl + "/", scheme: hubUri.scheme, cleartext: cleartext.toString()]
         resValue "string", "app_name", "Retro Cloud"
-        resValue "string", "launch_url", "https://" + host + "/?android=1"   // tells the dashboard it's in this app
-        resValue "string", "asset_statements", "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://" + host + "\\\" } }]"
+        resValue "string", "launch_url", hubUrl + "/?android=1"   // tells the dashboard it's in this app
+        resValue "string", "asset_statements", "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"" + hubUrl + "\\\" } }]"
     }
 
     signingConfigs {
